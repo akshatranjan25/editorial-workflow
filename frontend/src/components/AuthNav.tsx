@@ -33,6 +33,7 @@ export function AuthNav() {
     const supabase = createClient();
     await supabase.auth.signOut();
     router.replace("/login");
+    router.refresh();
   }
 
   if (loading) {
@@ -50,8 +51,21 @@ export function AuthNav() {
     );
   }
 
+  const role =
+    (user.user_metadata?.role as string) ||
+    (user.email?.startsWith("editor") ? "editor" : "writer");
+
   return (
     <div className="flex items-center gap-3">
+      <span
+        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+          role === "editor"
+            ? "bg-indigo-100 text-indigo-700"
+            : "bg-emerald-100 text-emerald-700"
+        }`}
+      >
+        {role}
+      </span>
       <span className="hidden text-xs text-slate-500 sm:inline">{user.email}</span>
       <button
         type="button"

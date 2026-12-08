@@ -18,3 +18,12 @@ out/
 .DS_Store
 .vscode/
 .idea/
+
+
+dist/
+build/
+target/
+.env.local
+.env.*.local
+*.log
+
