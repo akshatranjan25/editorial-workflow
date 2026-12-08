@@ -1,4 +1,8 @@
 # Architectural Decisions
-- **Next.js 16 + Cache Components**: Upgraded from Next.js 14 to resolve \
-ext.config.ts\ support and security advisories.
-- **Role Storage**: Stored \ole\ (\editor\ | \writer\) in Supabase \user_metadata\ for lightweight JWT claims across Next.js and FastAPI.
+
+- **Next.js 16 + Cache Components**: Upgraded from Next.js 14 to resolve `next.config.ts` support and security advisories.
+- **Role Storage**: Stored `role` (`editor` | `writer`) in Supabase `user_metadata` for lightweight JWT claims across Next.js and FastAPI.
+- **PostgreSQL + Async SQLAlchemy + Alembic**: Used PostgreSQL 16 (via Docker Compose) with async SQLAlchemy 2.0 (`asyncpg`) and Alembic migrations as the single source of truth for editorial state, replacing static mock data.
+- **Supabase Auth External Identity Reference**: Kept authentication in Supabase Auth and stored Supabase user UUIDs (`owning_editor_id`, `writer_id`, `author_id`, `actor_id`) as unlinked string columns alongside email snapshots (`writer_email`, `author_email`, `actor_email`) rather than maintaining a local `users` foreign-key table.
+- **Editorial Lifecycle & Revision Snapshot Model**: Modeled the 5-stage article state machine (`DRAFT`, `IN_REVIEW`, `APPROVED`, `SCHEDULED`, `PUBLISHED`) on `articles`, paired with immutable `article_revisions` (`DRAFT`, `PUBLISHED`, `SUPERSEDED`) and an append-only `article_timeline_events` audit log.
+- **Idempotent Seed Script**: Built `backend/seed.py` using existence checks (`slug`, `title`, and parent IDs) so it can be run repeatedly without duplicating sections, assignments, articles, revisions, or overdue publish alerts.
