@@ -1,5 +1,37 @@
 # Implementation Plan
-- [x] Backend scaffolding, migrations, and seed data
-- [x] Frontend scaffolding and Next.js 16 setup
-- [ ] Role-based auth protection & navigation
-- [ ] End-to-end editorial workflow CRUD
+
+## Phase 0: Baseline docs, auth, and repository hygiene
+- [x] Add architecture, schema, decisions, prompts, plan, and submission docs.
+- [x] Protect app routes with Supabase session middleware and connect role-aware navigation.
+- [x] Record the demo account roles and repository setup.
+
+## Phase 1: Data model, migrations, and seed data
+- [x] Add sections, assignments, articles, revisions, timeline events, and publish alerts.
+- [x] Generate/apply migrations and create repeatable seed data.
+- [x] Document relationships and database/service-layer constraints.
+
+## Phase 2: Backend auth, sections, and editorial lifecycle — completed
+- [x] Add Supabase JWT verification and current-user role dependencies.
+- [x] Add section and writer-assignment endpoints.
+- [x] Complete article visibility, lifecycle transitions, revisions, comments, and timeline behavior.
+- [x] Verify the API with focused unit tests and the hosted smoke test; the smoke-test records were cleaned up.
+- [x] Commit/push the completed phase.
+
+## Phase 3: Server filtering, bulk actions, CSV export, and alerts
+- [ ] Add scoped article search, filtering, sorting, and pagination.
+- [ ] Add per-article bulk schedule/unpublish results and calendar CSV export.
+- [ ] Add overdue-alert creation, listing, and dismissal behavior.
+- [ ] Verify and commit/push the completed phase.
+
+## Phase 4: Frontend pages and workflow UI
+- [ ] Connect the authenticated API client and display server errors.
+- [ ] Implement dashboard, article/editor, sections, and alerts workflows.
+- [ ] Verify and commit/push the completed phase.
+
+## Phase 5: Hosting and final documentation
+- [ ] Deploy and verify Supabase, Render, and Vercel configuration.
+- [ ] Complete submission details and honestly record goal status and live URLs.
+- [ ] Verify and commit/push the completed phase.
+
+Deployment and account-specific Supabase setup require manual access; record blockers
+and exact required actions rather than claiming those steps are complete.

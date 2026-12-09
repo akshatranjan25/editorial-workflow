@@ -1,3 +1,3 @@
-from app.models.editorial import Alert, Article, Section
+from app.db.base import Base
 
-__all__ = ["Section", "Article", "Alert"]
+__all__ = ["Base"]

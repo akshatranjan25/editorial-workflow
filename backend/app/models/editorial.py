@@ -34,6 +34,7 @@ class TimelineEventType(str, Enum):
     CREATED = "created"
     STATUS_CHANGED = "status_changed"
     REVISION_OPENED = "revision_opened"
+    REVISION_UPDATED = "revision_updated"
     REVISION_PUBLISHED = "revision_published"
     COMMENT_ADDED = "comment_added"
 
