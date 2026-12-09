@@ -128,6 +128,33 @@ class ArticleDetailOut(ArticleOut):
     timeline: list[TimelineEventOut] = Field(default_factory=list)
 
 
+class ArticlePageOut(BaseModel):
+    items: list[ArticleOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class BulkActionRequest(BaseModel):
+    article_ids: list[int] = Field(min_length=1, max_length=100)
+    action: Literal["schedule", "unpublish"]
+    scheduled_for: datetime | None = None
+
+
+class BulkActionItemOut(BaseModel):
+    article_id: int
+    success: bool
+    status: str | None = None
+    reason: str | None = None
+
+
+class BulkActionOut(BaseModel):
+    total: int
+    succeeded: int
+    failed: int
+    results: list[BulkActionItemOut]
+
+
 class PublishAlertOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

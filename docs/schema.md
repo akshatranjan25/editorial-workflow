@@ -5,7 +5,7 @@
 - **`sections` (M) <-> (N) Writers via `section_assignments`**: Controls which writers can create/submit articles in a given section (`UNIQUE(section_id, writer_email)`).
 - **`articles` (1) -> (N) `article_revisions`**: Tracks versioned content (`draft`, `published`, `superseded`) with `UNIQUE(article_id, revision_number)`. `articles.current_revision_id` points to the active published revision.
 - **`articles` (1) -> (N) `article_timeline_events`**: Append-only audit log recording `created`, `status_changed`, `revision_opened`, `revision_updated`, `revision_published`, and `comment_added`.
-- **`articles` (1) -> (N) `publish_alerts`**: Tracks missed/overdue scheduled publication windows and editor dismissals.
+- **`articles` (1) -> (N) `publish_alerts`**: Tracks missed/overdue scheduled publication windows and editor dismissals. `scheduled_for_snapshot` identifies the schedule instance so a later reschedule can create a new alert.
 
 ## Table Columns
 - **`sections`**: `id`, `name`, `slug`, `description`, `owning_editor_id`, `is_archived`, `created_at`, `updated_at`.
@@ -22,3 +22,4 @@
   - Role-based permissions (`writer` restricted to assigned non-archived sections; `editor` owns approvals, scheduling, publishing, and alert dismissals).
   - Append-only immutability on `article_timeline_events` (no `PUT`/`PATCH`/`DELETE` routes or ORM updates).
   - Article detail and comment access is limited to editors, the article author, and writers assigned to the article's section.
+  - Alert synchronization creates one alert per overdue schedule snapshot; stale snapshots are hidden after a status or schedule change, and dismissal suppresses only that snapshot.

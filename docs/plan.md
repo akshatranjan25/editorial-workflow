@@ -17,11 +17,11 @@
 - [x] Verify the API with focused unit tests and the hosted smoke test; the smoke-test records were cleaned up.
 - [x] Commit/push the completed phase.
 
-## Phase 3: Server filtering, bulk actions, CSV export, and alerts
-- [ ] Add scoped article search, filtering, sorting, and pagination.
-- [ ] Add per-article bulk schedule/unpublish results and calendar CSV export.
-- [ ] Add overdue-alert creation, listing, and dismissal behavior.
-- [ ] Verify and commit/push the completed phase.
+## Phase 3: Server filtering, bulk actions, CSV export, and alerts — completed
+- [x] Add scoped article search, filtering, sorting, and pagination.
+- [x] Add per-article bulk schedule/unpublish results and calendar CSV export.
+- [x] Add overdue-alert creation, listing, and dismissal behavior.
+- [x] Verify and commit/push the completed phase.
 
 ## Phase 4: Frontend pages and workflow UI
 - [ ] Connect the authenticated API client and display server errors.

@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.security import CurrentUser
 from app.models.editorial import (
@@ -38,6 +39,19 @@ def log_event(
             actor_email=user.email,
             actor_role=user.role,
         )
+    )
+
+
+def article_visibility_filter(user: CurrentUser) -> ColumnElement[bool]:
+    if user.role == "editor":
+        return true()
+
+    assigned_sections = select(SectionAssignment.section_id).where(
+        SectionAssignment.writer_id == user.id
+    )
+    return or_(
+        Article.author_id == user.id,
+        Article.section_id.in_(assigned_sections),
     )
 
 

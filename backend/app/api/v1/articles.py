@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import CurrentUser, get_current_user
@@ -9,13 +9,13 @@ from app.models.editorial import (
     ArticleRevision,
     ArticleStatus,
     ArticleTimelineEvent,
-    SectionAssignment,
     TimelineEventType,
 )
 from app.schemas.editorial import (
     ArticleCreate,
     ArticleDetailOut,
     ArticleOut,
+    ArticlePageOut,
     ArticleUpdate,
     CommentCreate,
     RevisionCreate,
@@ -26,8 +26,9 @@ from app.schemas.editorial import (
 )
 from app.services.workflow import (
     apply_article_edit,
-    assert_author_or_editor,
+    article_visibility_filter,
     assert_article_visible,
+    assert_author_or_editor,
     assert_writer_assigned,
     create_draft_revision,
     log_event,
@@ -46,29 +47,50 @@ async def _get_article_or_404(db: AsyncSession, article_id: int) -> Article:
     return article
 
 
-@router.get("", response_model=list[ArticleOut])
+@router.get("", response_model=ArticlePageOut)
 async def list_articles(
+    q: str | None = Query(default=None, max_length=255),
     status_filter: str | None = Query(default=None, alias="status"),
     section_id: int | None = Query(default=None),
+    author_email: str | None = Query(default=None),
+    sort_by: str = Query(default="updated_at", pattern="^(updated_at|status|published_at)$"),
+    sort_dir: str = Query(default="desc", pattern="^(asc|desc)$"),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=100),
     user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(Article).order_by(Article.updated_at.desc())
-    if user.role == "writer":
-        assigned_sections = select(SectionAssignment.section_id).where(
-            SectionAssignment.writer_id == user.id
-        )
+    stmt = select(Article).where(article_visibility_filter(user))
+    if q and q.strip():
+        search = f"%{q.strip()}%"
         stmt = stmt.where(
-            (Article.author_id == user.id)
-            | (Article.section_id.in_(assigned_sections))
+            Article.title.ilike(search) | Article.body.ilike(search)
         )
     if status_filter:
         stmt = stmt.where(Article.status == status_filter)
-    if section_id:
+    if section_id is not None:
         stmt = stmt.where(Article.section_id == section_id)
+    if author_email:
+        stmt = stmt.where(Article.author_email == author_email)
 
-    res = await db.execute(stmt)
-    return res.scalars().all()
+    total = await db.scalar(
+        select(func.count()).select_from(stmt.order_by(None).subquery())
+    )
+    sort_column = {
+        "updated_at": Article.updated_at,
+        "status": Article.status,
+        "published_at": Article.published_at,
+    }[sort_by]
+    ordering = sort_column.asc() if sort_dir == "asc" else sort_column.desc()
+    result = await db.execute(
+        stmt.order_by(ordering).offset((page - 1) * page_size).limit(page_size)
+    )
+    return ArticlePageOut(
+        items=result.scalars().all(),
+        total=total or 0,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.get("/{article_id}", response_model=ArticleDetailOut)
