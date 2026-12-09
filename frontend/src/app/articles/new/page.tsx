@@ -26,7 +26,7 @@ export default function NewArticlePage() {
           setIsWriter(false);
           return;
         }
-        setIsWriter(data.user?.user_metadata?.role === "writer");
+        setIsWriter(data.user?.app_metadata?.role === "writer");
       })
       .catch((cause: Error) => {
         setError(cause.message);

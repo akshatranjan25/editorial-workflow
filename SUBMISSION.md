@@ -5,19 +5,19 @@ Fill this in and commit it. This is the first file we open.
 ## Links
 
 - **GitHub repository:** https://github.com/akshatranjan25/editorial-workflow.git
-- **Live application:** <deployed URL>
+- **Live application:** Pending deployment
 
 ## Notes for the reviewer
 
-<Anything we should know before opening the link — e.g. your host sleeps when idle and the first
-request can take up to a minute.>
+Deployment is not complete yet. After Render/Vercel setup, note that the free Render service
+may sleep when idle and its first request can take up to a minute.
 
 ## Demo credentials
 
 |    Role    |          Email         | Password |
 |------------|------------------------|----------|
-| **Editor** | editor@editorial.local |  123456  |
-| **Writer** | writer@editorial.local |  123456  |
+| **Editor** | editor@editorial.local | Request access privately |
+| **Writer** | writer@editorial.local | Request access privately |
 
 ## Stack
 
@@ -32,6 +32,9 @@ request can take up to a minute.>
 |  **Hosting** | Vercel (Frontend) + Render (Backend) + Supabase (DB & Auth) |           Free-tier friendly setup covering Next.js hosting, Python API hosting, and managed PostgreSQL/Auth with zero upfront infrastructure cost.                      |
 
 ## Goal checklist
+
+Final statuses are pending hosted end-to-end verification. Do not mark deployment-dependent
+goals complete until the public application is available and workflows have been checked.
 
 Mark each honestly. Partial is fine — say what is partial.
 

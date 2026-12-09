@@ -1,7 +1,7 @@
 # Architectural Decisions
 
 - **Next.js 16 + Cache Components**: Upgraded from Next.js 14 to resolve `next.config.ts` support and security advisories.
-- **Role Storage**: Stored `role` (`editor` | `writer`) in Supabase `user_metadata` for lightweight JWT claims across Next.js and FastAPI.
+- **Role Storage**: Read `role` (`editor` | `writer`) from Supabase `app_metadata`, not user-editable `user_metadata`, so only trusted administrators can assign privileges. Both Next.js and FastAPI use the same signed claim.
 - **Token Verification**: The API verifies HS256 access tokens with the project's JWT secret and ES256/RS256 tokens with its JWKS. Unknown or missing role claims are rejected rather than silently granted the writer role.
 - **PostgreSQL + Async SQLAlchemy + Alembic**: Used PostgreSQL 16 (via Docker Compose) with async SQLAlchemy 2.0 (`asyncpg`) and Alembic migrations as the single source of truth for editorial state, replacing static mock data.
 - **Supabase Auth External Identity Reference**: Kept authentication in Supabase Auth and stored Supabase user UUIDs (`owning_editor_id`, `writer_id`, `author_id`, `actor_id`) as unlinked string columns alongside email snapshots (`writer_email`, `author_email`, `actor_email`) rather than maintaining a local `users` foreign-key table.
@@ -11,3 +11,4 @@
 - **Query and Alert Behavior**: Article filtering and pagination run in SQL with the same writer visibility scope as detail access. Overdue alerts are synchronized from scheduled articles and keyed to the scheduled-time snapshot so dismissal does not suppress a later schedule.
 - **Review Cycle**: Editors can return an in-review article to `needs_revision`; its author edits and re-submits it to `in_review`. The diff view compares the current submission with its latest published revision when one exists.
 - **Modern Newsroom UI**: Shared CSS variables define the paper/ink palette, Newsreader and IBM Plex typography, status treatments, and common surfaces. The authenticated role remains sourced from Supabase; the UI displays it rather than switching privileges locally.
+- **Demo Seed Identity**: Seed ownership and assignments use the actual Supabase Auth UUIDs configured as `DEMO_EDITOR_USER_ID` and `DEMO_WRITER_USER_ID`; the seed refuses placeholder or malformed IDs and updates existing seed rows to match.

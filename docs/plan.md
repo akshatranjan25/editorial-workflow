@@ -30,10 +30,12 @@
 - [x] Run frontend lint/build and verify responsive layout.
 - [x] Verify and commit/push the completed phase.
 
-## Phase 5: Hosting and final documentation
-- [ ] Deploy and verify Supabase, Render, and Vercel configuration.
-- [ ] Complete submission details and honestly record goal status and live URLs.
-- [ ] Verify and commit/push the completed phase.
+## Phase 5: Hosting and final documentation — in progress
+- [x] Add a Render Blueprint and document Vercel, Supabase, and environment setup.
+- [x] Require trusted `app_metadata.role` claims and actual Supabase UUIDs for seeded ownership/assignments.
+- [ ] Configure demo roles, user UUIDs, and deployment secrets in Supabase/Render/Vercel.
+- [ ] Apply remote migrations and seed data, then verify the hosted workflows.
+- [ ] Complete submission details with honest goal status and live URLs; commit/push.
 
-Deployment and account-specific Supabase setup require manual access; record blockers
-and exact required actions rather than claiming those steps are complete.
+Account setup and secret configuration require manual access. Never commit or share service keys,
+database passwords, or demo passwords; record blockers and exact required actions instead.

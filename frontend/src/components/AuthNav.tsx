@@ -91,8 +91,8 @@ export function AuthNav() {
   }
 
   const role =
-    typeof user.user_metadata?.role === "string"
-      ? user.user_metadata.role
+    typeof user.app_metadata?.role === "string"
+      ? user.app_metadata.role
       : "unassigned";
 
   return (

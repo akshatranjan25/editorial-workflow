@@ -42,7 +42,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
         return;
       }
       setUserId(data.user?.id ?? null);
-      setRole((data.user?.user_metadata?.role as string | undefined) ?? null);
+      setRole((data.user?.app_metadata?.role as string | undefined) ?? null);
     }).catch((cause: Error) => setAuthError(cause.message));
   }, []);
 

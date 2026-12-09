@@ -1,8 +1,10 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
+from uuid import UUID
 
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.models.editorial import (
     Article,
@@ -16,13 +18,28 @@ from app.models.editorial import (
     TimelineEventType,
 )
 
-EDITOR_ID = "demo-editor-uid"
 EDITOR_EMAIL = "editor@editorial.local"
-WRITER_ID = "demo-writer-uid"
 WRITER_EMAIL = "writer@editorial.local"
 
 
+def demo_user_ids() -> tuple[str, str]:
+    editor_id = settings.DEMO_EDITOR_USER_ID
+    writer_id = settings.DEMO_WRITER_USER_ID
+    if not editor_id or not writer_id:
+        raise RuntimeError(
+            "Set DEMO_EDITOR_USER_ID and DEMO_WRITER_USER_ID to the matching "
+            "Supabase Auth user UUIDs before running seed.py."
+        )
+    try:
+        return str(UUID(editor_id)), str(UUID(writer_id))
+    except ValueError as exc:
+        raise RuntimeError(
+            "DEMO_EDITOR_USER_ID and DEMO_WRITER_USER_ID must be Supabase Auth UUIDs."
+        ) from exc
+
+
 async def seed() -> None:
+    editor_id, writer_id = demo_user_ids()
     now = datetime.now(timezone.utc)
 
     async with AsyncSessionLocal() as session:
@@ -32,21 +49,21 @@ async def seed() -> None:
                 "name": "News",
                 "slug": "news",
                 "description": "Breaking and daily coverage",
-                "owning_editor_id": EDITOR_ID,
+                "owning_editor_id": editor_id,
                 "is_archived": False,
             },
             {
                 "name": "Opinion",
                 "slug": "opinion",
                 "description": "Editorials and columns",
-                "owning_editor_id": EDITOR_ID,
+                "owning_editor_id": editor_id,
                 "is_archived": False,
             },
             {
                 "name": "Legacy Print Archive",
                 "slug": "legacy-print-archive",
                 "description": "Historical print editions (archived section)",
-                "owning_editor_id": EDITOR_ID,
+                "owning_editor_id": editor_id,
                 "is_archived": True,
             },
         ]
@@ -61,6 +78,8 @@ async def seed() -> None:
                 section = Section(**item)
                 session.add(section)
                 await session.flush()
+            else:
+                section.owning_editor_id = editor_id
             sections_by_slug[item["slug"]] = section
 
         # 2. Writer Section Assignments (M:N join)
@@ -72,16 +91,19 @@ async def seed() -> None:
                     SectionAssignment.writer_email == WRITER_EMAIL,
                 )
             )
-            if not res.scalar_one_or_none():
+            assignment = res.scalar_one_or_none()
+            if not assignment:
                 session.add(
                     SectionAssignment(
                         section_id=section.id,
-                        writer_id=WRITER_ID,
+                        writer_id=writer_id,
                         writer_email=WRITER_EMAIL,
                     )
                 )
+            else:
+                assignment.writer_id = writer_id
 
-        # 3. Articles across all 5 lifecycle states
+        # 3. Articles across all 6 lifecycle states
         articles_spec = [
             {
                 "title": "Why Local Newsrooms Need Modern Tooling",
@@ -144,7 +166,7 @@ async def seed() -> None:
                     section_id=spec["section_id"],
                     title=spec["title"],
                     body=spec["body"],
-                    author_id=WRITER_ID,
+                    author_id=writer_id,
                     author_email=WRITER_EMAIL,
                     status=spec["status"],
                     scheduled_for=spec["scheduled_for"],
@@ -160,7 +182,7 @@ async def seed() -> None:
                         old_status=None,
                         new_status=ArticleStatus.DRAFT.value,
                         comment="Initial draft created.",
-                        actor_id=WRITER_ID,
+                        actor_id=writer_id,
                         actor_email=WRITER_EMAIL,
                         actor_role="writer",
                     )
@@ -179,11 +201,14 @@ async def seed() -> None:
                                 if spec["status"] == ArticleStatus.NEEDS_REVISION.value
                                 else f"Transitioned to {spec['status']}."
                             ),
-                            actor_id=EDITOR_ID,
+                            actor_id=editor_id,
                             actor_email=EDITOR_EMAIL,
                             actor_role="editor",
                         )
                     )
+            else:
+                article.author_id = writer_id
+                article.author_email = WRITER_EMAIL
 
             created_articles[spec["status"]] = article
 
@@ -232,7 +257,7 @@ async def seed() -> None:
                     old_status=ArticleStatus.PUBLISHED.value,
                     new_status=ArticleStatus.PUBLISHED.value,
                     comment="Published revision #2.",
-                    actor_id=EDITOR_ID,
+                    actor_id=editor_id,
                     actor_email=EDITOR_EMAIL,
                     actor_role="editor",
                 )

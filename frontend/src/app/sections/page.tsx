@@ -24,7 +24,7 @@ export default function SectionsPage() {
       .auth.getUser()
       .then(({ data, error: authError }) => {
         if (authError) setError(authError.message);
-        setIsEditor(data.user?.user_metadata?.role === "editor");
+        setIsEditor(data.user?.app_metadata?.role === "editor");
       });
   }, []);
 

@@ -93,8 +93,12 @@ async def get_current_user(
     payload = _decode_supabase_token(credentials.credentials)
     user_id = payload.get("sub")
     email = payload.get("email") or ""
-    user_meta = payload.get("user_metadata") or {}
-    role = user_meta.get("role")
+    app_metadata = payload.get("app_metadata")
+    role = (
+        app_metadata.get("role")
+        if isinstance(app_metadata, dict)
+        else None
+    )
 
     if not user_id:
         raise HTTPException(

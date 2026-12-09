@@ -18,6 +18,8 @@ class Settings(BaseSettings):
 
     SUPABASE_URL: str = ""
     SUPABASE_JWT_SECRET: str = ""
+    DEMO_EDITOR_USER_ID: str | None = None
+    DEMO_WRITER_USER_ID: str | None = None
 
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
 

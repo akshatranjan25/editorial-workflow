@@ -60,8 +60,8 @@ export default function ArticlesPage() {
       .then(({ data, error: authError }) => {
         if (authError) setError(authError.message);
         setRole(
-          typeof data.user?.user_metadata?.role === "string"
-            ? data.user.user_metadata.role
+          typeof data.user?.app_metadata?.role === "string"
+            ? data.user.app_metadata.role
             : null
         );
       })
