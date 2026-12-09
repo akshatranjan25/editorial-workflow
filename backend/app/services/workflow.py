@@ -170,17 +170,31 @@ async def transition_article_status(
     current = article.status
     now = datetime.now(timezone.utc)
 
-    # 1. draft -> in_review (author or editor)
+    # 1. draft/needs_revision -> in_review (author or editor)
     if target_status == ArticleStatus.IN_REVIEW.value:
-        if current != ArticleStatus.DRAFT.value:
+        if current not in (
+            ArticleStatus.DRAFT.value,
+            ArticleStatus.NEEDS_REVISION.value,
+        ):
             raise HTTPException(
                 status_code=400,
-                detail=f"Cannot submit for review from '{current}'. Article must be in 'draft'.",
+                detail=f"Cannot submit for review from '{current}'. Article must be in 'draft' or 'needs_revision'.",
             )
         assert_author_or_editor(article, user)
         article.status = ArticleStatus.IN_REVIEW.value
 
-    # 2. in_review -> approved (editor only, non-author)
+    # 2. in_review -> needs_revision (editor only)
+    elif (
+        target_status == ArticleStatus.NEEDS_REVISION.value
+        and current == ArticleStatus.IN_REVIEW.value
+    ):
+        if user.role != "editor":
+            raise HTTPException(
+                status_code=403, detail="Only editors can request article changes."
+            )
+        article.status = ArticleStatus.NEEDS_REVISION.value
+
+    # 3. in_review -> approved (editor only, non-author)
     elif target_status == ArticleStatus.APPROVED.value and current == ArticleStatus.IN_REVIEW.value:
         if user.role != "editor":
             raise HTTPException(

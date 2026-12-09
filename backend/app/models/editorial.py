@@ -19,6 +19,7 @@ from app.db.base import Base
 class ArticleStatus(str, Enum):
     DRAFT = "draft"
     IN_REVIEW = "in_review"
+    NEEDS_REVISION = "needs_revision"
     APPROVED = "approved"
     SCHEDULED = "scheduled"
     PUBLISHED = "published"

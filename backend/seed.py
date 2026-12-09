@@ -100,6 +100,14 @@ async def seed() -> None:
                 "published_at": None,
             },
             {
+                "title": "Hospital Network Expands Weekend Clinic Hours",
+                "body": "Copy desk requested updated clinic locations and a source link for the revised schedule.",
+                "section_id": sections_by_slug["news"].id,
+                "status": ArticleStatus.NEEDS_REVISION.value,
+                "scheduled_for": None,
+                "published_at": None,
+            },
+            {
                 "title": "Regional Water Infrastructure Audit Passes Final Review",
                 "body": "Copy-edited and approved by editorial desk.",
                 "section_id": sections_by_slug["news"].id,
@@ -165,7 +173,12 @@ async def seed() -> None:
                             event_type=TimelineEventType.STATUS_CHANGED.value,
                             old_status=ArticleStatus.DRAFT.value,
                             new_status=spec["status"],
-                            comment=f"Transitioned to {spec['status']}.",
+                            comment=(
+                                "Please add current clinic locations and link "
+                                "the source schedule before resubmitting."
+                                if spec["status"] == ArticleStatus.NEEDS_REVISION.value
+                                else f"Transitioned to {spec['status']}."
+                            ),
                             actor_id=EDITOR_ID,
                             actor_email=EDITOR_EMAIL,
                             actor_role="editor",

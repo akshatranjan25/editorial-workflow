@@ -18,7 +18,7 @@
 ## Database vs. Service-Layer Constraints
 - **Database-enforced**: Foreign keys, `NOT NULL` columns, unique slugs (`sections.slug`), unique `(section_id, writer_email)`, unique `(article_id, revision_number)`, and timezone-aware timestamps (`TIMESTAMPTZ`).
 - **Service-layer enforced**:
-  - Lifecycle state machine transitions (`draft -> in_review -> approved -> scheduled -> published`).
+  - Lifecycle state machine transitions (`draft -> in_review`, with an optional `in_review -> needs_revision -> in_review` cycle before approval, scheduling, or publication).
   - Role-based permissions (`writer` restricted to assigned non-archived sections; `editor` owns approvals, scheduling, publishing, and alert dismissals).
   - Append-only immutability on `article_timeline_events` (no `PUT`/`PATCH`/`DELETE` routes or ORM updates).
   - Article detail and comment access is limited to editors, the article author, and writers assigned to the article's section.

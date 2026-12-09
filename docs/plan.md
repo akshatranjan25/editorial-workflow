@@ -23,10 +23,12 @@
 - [x] Add overdue-alert creation, listing, and dismissal behavior.
 - [x] Verify and commit/push the completed phase.
 
-## Phase 4: Frontend pages and workflow UI
-- [ ] Connect the authenticated API client and display server errors.
-- [ ] Implement dashboard, article/editor, sections, and alerts workflows.
-- [ ] Verify and commit/push the completed phase.
+## Phase 4: Frontend pages and workflow UI — in progress
+- [x] Connect the authenticated API client and display server errors.
+- [x] Apply the shared Modern Newsroom theme, fonts, top bar, role display, and collapsible queue rail.
+- [x] Implement dashboard, queue, review/diff, published archive, article editor, sections, and alerts workflows.
+- [x] Run frontend lint/build and verify responsive layout.
+- [x] Verify and commit/push the completed phase.
 
 ## Phase 5: Hosting and final documentation
 - [ ] Deploy and verify Supabase, Render, and Vercel configuration.

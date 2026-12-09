@@ -190,6 +190,24 @@ async def transition_article(
     return article
 
 
+@router.post("/{article_id}/approve-publish", response_model=ArticleOut)
+async def approve_and_publish_article(
+    article_id: int,
+    user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    article = await _get_article_or_404(db, article_id)
+    await transition_article_status(
+        db, article, user, target_status=ArticleStatus.APPROVED.value
+    )
+    await transition_article_status(
+        db, article, user, target_status=ArticleStatus.PUBLISHED.value
+    )
+    await db.commit()
+    await db.refresh(article)
+    return article
+
+
 @router.post(
     "/{article_id}/comments",
     response_model=TimelineEventOut,

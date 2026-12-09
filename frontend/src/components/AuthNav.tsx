@@ -4,18 +4,23 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
+import { apiFetch } from "@/lib/api";
+import type { PublishAlert } from "@/lib/editorial-types";
 import { createClient } from "@/lib/supabase/client";
 
 export function AuthNav() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [alertCount, setAlertCount] = useState(0);
+  const [alertError, setAlertError] = useState<string | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
 
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data, error }) => {
       setUser(data.user ?? null);
+      if (error) setAlertError(error.message);
       setLoading(false);
     });
 
@@ -29,22 +34,56 @@ export function AuthNav() {
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+
+    let active = true;
+    const refreshCount = async () => {
+      try {
+        const alerts = await apiFetch<PublishAlert[]>("/alerts");
+        if (active) {
+          setAlertCount(alerts.length);
+          setAlertError(null);
+        }
+      } catch (cause) {
+        if (active) {
+          setAlertError(
+            cause instanceof Error ? cause.message : "Could not load alert count."
+          );
+        }
+      }
+    };
+
+    refreshCount();
+    const intervalId = window.setInterval(refreshCount, 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [user]);
+
   async function handleSignOut() {
     const supabase = createClient();
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setAlertError(error.message);
+      return;
+    }
     router.replace("/login");
     router.refresh();
   }
 
   if (loading) {
-    return <span className="text-xs text-slate-400">...</span>;
+    return <span className="font-mono text-xs text-muted">...</span>;
   }
 
   if (!user) {
     return (
       <Link
         href="/login"
-        className="rounded-md bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-800"
+        className="btn-primary"
       >
         Sign In
       </Link>
@@ -52,28 +91,34 @@ export function AuthNav() {
   }
 
   const role =
-    (user.user_metadata?.role as string) ||
-    (user.email?.startsWith("editor") ? "editor" : "writer");
+    typeof user.user_metadata?.role === "string"
+      ? user.user_metadata.role
+      : "unassigned";
 
   return (
     <div className="flex items-center gap-3">
-      <span
-        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-          role === "editor"
-            ? "bg-indigo-100 text-indigo-700"
-            : "bg-emerald-100 text-emerald-700"
-        }`}
-      >
+      <Link href="/alerts" className="font-ui text-sm text-muted hover:text-ink">
+        Alerts
+        {alertCount > 0 && (
+          <span className="ml-1 border border-hairline bg-paper px-1.5 py-0.5 font-mono text-xs text-ink">
+            {alertCount}
+          </span>
+        )}
+      </Link>
+      <span className="role-badge" data-role={role}>
         {role}
       </span>
-      <span className="hidden text-xs text-slate-500 sm:inline">{user.email}</span>
+      <span className="hidden font-mono text-xs text-muted sm:inline">{user.email}</span>
       <button
         type="button"
         onClick={handleSignOut}
-        className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+        className="btn-secondary px-3 py-1.5 text-xs"
       >
         Sign Out
       </button>
+      {alertError && (
+        <span className="sr-only" role="status">{alertError}</span>
+      )}
     </div>
   );
 }

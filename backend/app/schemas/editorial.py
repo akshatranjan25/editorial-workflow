@@ -58,7 +58,9 @@ class ArticleUpdate(BaseModel):
 
 
 class TransitionRequest(BaseModel):
-    target_status: Literal["in_review", "approved", "scheduled", "published"]
+    target_status: Literal[
+        "in_review", "needs_revision", "approved", "scheduled", "published"
+    ]
     scheduled_for: datetime | None = None
     comment: str | None = None
 
@@ -153,6 +155,31 @@ class BulkActionOut(BaseModel):
     succeeded: int
     failed: int
     results: list[BulkActionItemOut]
+
+
+class DashboardStatusCount(BaseModel):
+    status: str
+    count: int
+
+
+class DashboardSectionCount(BaseModel):
+    section: str
+    count: int
+
+
+class DashboardWeekCount(BaseModel):
+    week_start: str
+    count: int
+
+
+class DashboardSummaryOut(BaseModel):
+    in_review: int
+    scheduled_this_week: int
+    published_this_week: int
+    open_drafts: int
+    status_breakdown: list[DashboardStatusCount]
+    section_breakdown: list[DashboardSectionCount]
+    published_by_week: list[DashboardWeekCount]
 
 
 class PublishAlertOut(BaseModel):

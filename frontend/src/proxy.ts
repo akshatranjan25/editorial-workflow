@@ -1,7 +1,14 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/articles", "/sections", "/alerts"];
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/articles",
+  "/review",
+  "/archive",
+  "/sections",
+  "/alerts",
+];
 
 type CookieToSet = {
   name: string;

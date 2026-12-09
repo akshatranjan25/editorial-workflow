@@ -1,3 +1,316 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --news-paper: #F8F6F1;
+  --news-white: #FFFFFF;
+  --news-ink: #1A1A1A;
+  --news-muted: #5C5A55;
+  --news-hairline: #E2DDD5;
+  --news-accent: #C83E2B;
+  --news-accent-soft: #F4E4DF;
+  --news-rail: #F1EEE8;
+  --news-draft-bg: #EEEAE2;
+  --news-draft-ink: #514A3F;
+  --news-review-bg: #F2EBD8;
+  --news-review-ink: #695425;
+  --news-revision-bg: #F4E2DD;
+  --news-revision-ink: #8C3024;
+  --news-approved-bg: #E5EADF;
+  --news-approved-ink: #3F553A;
+  --news-published-bg: #E7E6E0;
+  --news-published-ink: #41433D;
+  --news-diff-removed: #F1E5E1;
+  --news-diff-added: #ECEFE7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--news-paper);
+  color: var(--news-ink);
+  font-family: var(--font-ibm-plex-sans), sans-serif;
+}
+
+h1,
+h2,
+.article-title,
+.masthead-title {
+  font-family: var(--font-newsreader), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+time,
+code,
+.metadata,
+.version-number {
+  font-family: var(--font-ibm-plex-mono), monospace;
+}
+
+.rounded-lg,
+.rounded-md,
+.rounded-full {
+  border-radius: 4px !important;
+}
+
+.shadow-sm {
+  box-shadow: none !important;
+}
+
+.newsroom-topbar {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--news-hairline);
+  background: var(--news-white);
+  padding: 0.75rem 1.5rem;
+}
+
+.newsroom-layout {
+  display: grid;
+  min-height: calc(100vh - 68px);
+  grid-template-columns: 232px minmax(0, 1fr);
+  transition: grid-template-columns 160ms ease;
+}
+
+.newsroom-layout.rail-collapsed {
+  grid-template-columns: 68px minmax(0, 1fr);
+}
+
+.newsroom-rail {
+  position: sticky;
+  top: 68px;
+  display: flex;
+  height: calc(100vh - 68px);
+  flex-direction: column;
+  border-right: 1px solid var(--news-hairline);
+  background: var(--news-rail);
+  padding: 1rem 0.75rem;
+}
+
+.newsroom-main {
+  min-width: 0;
+  padding: 1.75rem clamp(1rem, 3vw, 2.5rem) 3rem;
+}
+
+.newsroom-page-heading {
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--news-hairline);
+  padding-bottom: 1rem;
+}
+
+.newsroom-panel {
+  border: 1px solid var(--news-hairline);
+  border-radius: 4px;
+  background: var(--news-white);
+  box-shadow: none;
+}
+
+.newsroom-input {
+  border: 1px solid var(--news-hairline);
+  border-radius: 4px;
+  background: var(--news-white);
+  color: var(--news-ink);
+}
+
+.newsroom-input:focus {
+  border-color: var(--news-accent);
+  outline: 1px solid var(--news-accent);
+  outline-offset: 1px;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--news-hairline);
+  border-radius: 4px;
+  padding: 0.55rem 0.85rem;
+  font-family: var(--font-ibm-plex-sans), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.btn-primary {
+  border-color: var(--news-accent);
+  background: var(--news-accent);
+  color: var(--news-white);
+}
+
+.btn-primary:hover {
+  background: var(--news-ink);
+  border-color: var(--news-ink);
+}
+
+.btn-secondary {
+  background: var(--news-white);
+  color: var(--news-ink);
+}
+
+.btn-secondary:hover,
+.btn-quiet:hover {
+  background: var(--news-paper);
+}
+
+.btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--news-muted);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0.2rem 0.45rem;
+  font-family: var(--font-ibm-plex-sans), sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.status-draft {
+  background: var(--news-draft-bg);
+  color: var(--news-draft-ink);
+}
+
+.status-in_review {
+  background: var(--news-review-bg);
+  color: var(--news-review-ink);
+}
+
+.status-needs_revision {
+  background: var(--news-revision-bg);
+  color: var(--news-revision-ink);
+}
+
+.status-approved {
+  background: var(--news-approved-bg);
+  color: var(--news-approved-ink);
+}
+
+.status-scheduled,
+.status-published {
+  background: var(--news-published-bg);
+  color: var(--news-published-ink);
+}
+
+.status-archived {
+  background: var(--news-draft-bg);
+  color: var(--news-draft-ink);
+}
+
+.alert-surface {
+  border: 1px solid var(--news-hairline);
+  background: var(--news-review-bg);
+}
+
+.diff-removed {
+  border-left: 2px solid var(--news-accent);
+  background: var(--news-diff-removed);
+}
+
+.diff-added {
+  border-left: 2px solid var(--news-approved-ink);
+  background: var(--news-diff-added);
+}
+
+.role-badge {
+  border: 1px solid var(--news-hairline);
+  border-radius: 4px;
+  background: var(--news-paper);
+  color: var(--news-ink);
+  padding: 0.25rem 0.45rem;
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+}
+
+.role-badge[data-role="editor"] {
+  border-color: var(--news-accent);
+  color: var(--news-accent);
+}
+
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--news-hairline);
+  border-radius: 4px;
+  background: var(--news-white);
+  color: var(--news-ink);
+  padding: 0.55rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.action-button:hover {
+  background: var(--news-paper);
+}
+
+.action-button:disabled {
+  opacity: 0.5;
+}
+
+@media (max-width: 760px) {
+  .newsroom-topbar {
+    min-height: 60px;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .newsroom-layout,
+  .newsroom-layout.rail-collapsed {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .newsroom-rail {
+    top: 60px;
+    height: calc(100vh - 60px);
+    padding: 0.75rem 0.4rem;
+  }
+
+  .newsroom-main {
+    padding: 1.25rem 0.75rem 2rem;
+  }
+
+  .newsroom-rail nav a span + span,
+  .newsroom-rail > button span + span {
+    display: none;
+  }
+}
