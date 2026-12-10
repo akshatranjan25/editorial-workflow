@@ -48,6 +48,7 @@ export default function AlertsPage() {
   async function dismiss(alertId: number) {
     try {
       await apiFetch(`/alerts/${alertId}/dismiss`, { method: "POST" });
+      window.dispatchEvent(new Event("publish-alerts-updated"));
       setLoading(true);
       setRefreshKey((key) => key + 1);
     } catch (cause) {

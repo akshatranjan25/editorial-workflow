@@ -57,9 +57,11 @@ export function AuthNav() {
     };
 
     refreshCount();
+    window.addEventListener("publish-alerts-updated", refreshCount);
     const intervalId = window.setInterval(refreshCount, 60_000);
     return () => {
       active = false;
+      window.removeEventListener("publish-alerts-updated", refreshCount);
       window.clearInterval(intervalId);
     };
   }, [user]);
