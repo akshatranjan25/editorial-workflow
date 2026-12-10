@@ -462,6 +462,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
         onRequestChanges={() =>
           transition("needs_revision", undefined, reviewNote || undefined)
         }
+        onApprove={() => transition("approved", undefined, reviewNote || undefined)}
         onApproveAndPublish={approveAndPublish}
         onSchedule={() => {
           if (scheduleAt) {
@@ -614,6 +615,7 @@ interface WorkflowActionBarProps {
   onSave: () => Promise<void>;
   onSubmit: () => Promise<void>;
   onRequestChanges: () => Promise<void>;
+  onApprove: () => Promise<void>;
   onApproveAndPublish: () => Promise<void>;
   onSchedule: () => void;
   onPublish: () => Promise<void>;
@@ -630,6 +632,7 @@ function WorkflowActionBar({
   onSave,
   onSubmit,
   onRequestChanges,
+  onApprove,
   onApproveAndPublish,
   onSchedule,
   onPublish,
@@ -666,6 +669,9 @@ function WorkflowActionBar({
           <>
             <button type="button" onClick={onRequestChanges} className="btn-secondary">
               Request Changes
+            </button>
+            <button type="button" onClick={onApprove} className="btn-secondary">
+              Approve
             </button>
             <button type="button" onClick={onApproveAndPublish} className="btn-primary">
               Approve &amp; Publish

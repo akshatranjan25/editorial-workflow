@@ -22,11 +22,11 @@ authenticated workflows. Unauthenticated visits to dashboard, articles, review, 
 and alerts redirected to sign-in. Hosted editor verification and a full ten-goal browser run are
 still required; the demo passwords are intentionally not stored in this repository.
 
-The current working tree also contains lifecycle fixes: editors can publish due scheduled articles,
-and revisions now require their own review/approval before replacing published content. These fixes
-are not live yet. The additive migration `719c52d901af` has been applied to the configured Supabase
-project and the Alembic revision recorded. Push and deploy the updated code before running the
-hosted checklist.
+The current working tree also contains lifecycle fixes: editors can approve into the Approved state,
+publish due scheduled articles, and review/approve revisions before they replace published content.
+These code fixes are not live yet. The additive migration `719c52d901af` has been applied to the
+configured Supabase project and the Alembic revision recorded. Push and deploy the updated code
+before running the hosted checklist.
 
 ## Latest hosted read-only checks
 

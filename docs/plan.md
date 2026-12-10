@@ -17,7 +17,7 @@ The assignment suggested roughly 12 hours total. Actual time was not tracked rel
 - In this final check, backend unit tests passed (7 tests), frontend lint passed, and the production build passed. Next.js emitted a non-blocking `partialPrefetching` configuration warning.
 - The deployed Vercel sign-in page and Render health/OpenAPI endpoints respond. Anonymous API requests return 401 as expected.
 - In the shared authenticated sessions, the writer sees assigned sections, five articles, and an overdue alert; the editor sees section-management and bulk-action controls, six articles, and dashboard data. A server-side title search returned one result.
-- Read-only inspection found current deployed lifecycle gaps: scheduled articles have no Publish action, and a draft revision can be published without review. The working tree fixes these cases but still needs deployment. The additive revision migration is applied and recorded at Alembic head. The CSV endpoint returns an attachment response, but the browser download was not confirmed.
+- Read-only inspection found current deployed lifecycle gaps: scheduled articles have no Publish action, revisions can be published without review, and editors cannot approve without publishing immediately. The working tree fixes these cases but still needs deployment. The additive revision migration is applied and recorded at Alembic head. The CSV endpoint returns an attachment response, but the browser download was not confirmed.
 - Authenticated mutation tests (including role-denial requests) and the complete hosted ten-goal run remain outstanding; no live editorial records were changed during this session.
 
 ## Remaining work
