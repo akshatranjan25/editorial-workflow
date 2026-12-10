@@ -1,28 +1,34 @@
-# System Architecture
+# Architecture
 
-## Components
-- **Frontend**: Next.js 16 App Router, TypeScript, Tailwind CSS, and Supabase SSR. Protected routes refresh and verify the Supabase session in `frontend/src/proxy.ts`.
-- **Backend**: FastAPI with async SQLAlchemy and Alembic. The API verifies Supabase access tokens and enforces editorial permissions and article lifecycle transitions.
-- **Database and identity**: Supabase PostgreSQL stores editorial data; Supabase Auth issues the access tokens used by the frontend and API.
-- **Hosting target**: Vercel for the frontend, Render for the API, and Supabase for PostgreSQL and Auth.
+## Moving Pieces and Where They Run
 
-## Request flow
-1. The frontend signs in with Supabase Auth and keeps the session in SSR-managed cookies.
-2. A writer submits a draft from the article editor. The frontend sends the Supabase access token as a Bearer token with the request.
-3. FastAPI verifies HS256 tokens with `SUPABASE_JWT_SECRET`, or ES256/RS256 tokens with the project's JWKS, then reads the admin-managed `app_metadata.role` claim.
-4. The article service checks the writer's section assignment, creates the article and its initial timeline event, and commits both through SQLAlchemy to PostgreSQL.
-5. The frontend displays the API response. It may show the role, but only the API authorizes the operation.
+The system has four parts connected over HTTPS and PostgreSQL:
 
-Configure the frontend public Supabase URL/key and API URL separately from backend secrets. The backend requires a database URL, Supabase URL or JWT secret for token verification, and allowed CORS origins.
+- **Browser Client (Next.js 16 + TypeScript + Tailwind CSS):** Runs in the user's browser on top of pages rendered by Vercel. It renders the newsroom UI, applies filters/pagination parameters, and attaches the current Supabase Bearer token to API calls.
+- **Frontend Server & Auth Middleware (Next.js App Router + `@supabase/ssr`):** Runs on **Vercel**. `frontend/src/proxy.ts` refreshes and checks session cookies on protected routes, while public config (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_URL`) stays separate from backend secrets.
+- **Backend API (FastAPI + Async SQLAlchemy 2.0 + Alembic):** Runs as a web service on **Render**. It verifies Supabase access tokens (HS256 via `SUPABASE_JWT_SECRET` or ES256/RS256 via JWKS), extracts `app_metadata.role`, enforces role/section/lifecycle rules, and writes domain state plus timeline entries.
+- **Database & Identity (Supabase PostgreSQL + Supabase Auth):** Runs on **Supabase** managed infrastructure. Supabase Auth issues and manages user sessions and JWT claims; PostgreSQL stores sections, writer assignments, articles, revisions, timeline events, and overdue alert states. The API connects via the transaction pooler (`DATABASE_URL`, port `6543`) for app queries and uses the direct/session connection (`DIRECT_URL`, port `5432`) when running Alembic migrations manually.
 
-## Deliberate scope
-The required workflows are in scope; optional ideas such as a public preview link, passage-level comments, visual revision diffs, and payment tracking were not built. Authentication and editorial records live in Supabase; the app does not maintain a separate user-account table.
+---
 
-## Deployment configuration
-- The Render Blueprint in `render.yaml` creates the Python API service. Set its secret environment values in Render; use the transaction pooler (port 6543) for `DATABASE_URL` and the direct/session URL (port 5432) for `DIRECT_URL`.
-- Set `CORS_ORIGINS` to a JSON array containing the exact Vercel origin.
-- Set `DEMO_EDITOR_USER_ID` and `DEMO_WRITER_USER_ID` to the matching Supabase Auth UUIDs before running `backend/seed.py`.
-- Create and assign `app_metadata.role` (`editor` or `writer`) through a trusted Supabase admin context, never through the frontend client. Have demo users sign in again after role changes so their access tokens carry the updated claim.
-- In Vercel, set the project root to `frontend` and configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_API_URL` (the Render URL ending in `/api/v1`).
+## End-to-End Request Path: Creating a Draft
 
-Migrations and seed data are not run automatically during a Render build or application startup. Apply Alembic migrations with the direct connection and run the idempotent seed only after configuring the demo user UUIDs.
+Here is what happens when an authenticated writer creates a new article draft in an assigned section:
+
+1. **Sign-in & session:** The user signs in via Supabase Auth; `@supabase/ssr` manages session cookies and provides the active access token to the frontend.
+2. **API call with Bearer token:** The writer fills out the title and body in a section and submits. The frontend sends a `POST` request to the FastAPI backend (`NEXT_PUBLIC_API_URL`) with `Authorization: Bearer <access_token>`.
+3. **Token & role check:** FastAPI validates the JWT signature/claims and reads `app_metadata.role` (never trusting client-editable `user_metadata`).
+4. **Domain & assignment validation:** The article service confirms the user has the `writer` role (or `editor` role) and is assigned to the target section, then sets the initial status to `Draft`.
+5. **Atomic persistence:** In a single async SQLAlchemy transaction, PostgreSQL inserts the new `Article` row and a corresponding creation entry in the append-only timeline table.
+6. **UI update:** FastAPI returns the created article (`201 Created`), and the frontend updates the view. The browser hides actions the user cannot take, but FastAPI remains the sole authorization boundary.
+
+---
+
+## What Was Not Built (and Why)
+
+To stay focused on the 10 required goals within the ~12-hour target budget and avoid over-engineering:
+
+- **Optional stretch features:** Public preview links, passage-level comment threads, visual revision diffs, multi-week/month calendar views, cross-section tagging, style-guide checklists, second-level approvals, and freelance payment tracking were left out. Building non-essential extras risked leaving core state transitions, bulk reporting, or overdue alert edge cases unfinished.
+- **Separate application user table:** User accounts and role claims (`app_metadata.role`) stay in Supabase Auth rather than being duplicated in a custom `users` table, reducing sync bugs between auth and permissions.
+- **Database-level timeline immutability trigger:** The API exposes no endpoints to edit or delete timeline events, which covers normal application traffic; adding a PostgreSQL trigger was deferred to keep migrations straightforward during initial delivery.
+- **Automatic migrations or seeding on startup:** `alembic upgrade head` and `python seed.py` are run deliberately with `DIRECT_URL` and configured `DEMO_*_USER_ID` values rather than automatically on container boot.
