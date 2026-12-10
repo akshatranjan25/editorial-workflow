@@ -10,11 +10,11 @@ Fill this in and commit it. This is the first file we open.
 
 ## Notes for the reviewer
 
-The Vercel frontend and Render API are deployed and Render health checks pass. Hosted end-to-end
-use is currently blocked: Vercel's `NEXT_PUBLIC_API_URL` resolves to localhost instead of the
-Render `/api/v1` URL, and demo roles are only in editable Supabase `user_metadata`, while the app
-correctly requires admin-managed `app_metadata.role`. The remote role metadata was not changed.
-Once configured, note that the free Render service may sleep when idle.
+The Vercel frontend and Render API are deployed, and the API URL and both demo `app_metadata.role`
+values are now configured. The deployed writer session was verified against its assigned sections,
+article queue, and dashboard. Existing demo section-owner, writer-assignment, and article-author
+IDs were corrected to the actual Supabase user UUIDs; append-only timeline rows were left untouched.
+Hosted editor workflow verification is still pending. The free Render service may sleep when idle.
 
 ## Demo credentials
 
@@ -39,7 +39,7 @@ Once configured, note that the free Render service may sleep when idle.
 
 | # | Goal | Status | Notes |
 |---|------|--------|-------|
-| 1 | Accounts and roles | Partial | Local API role enforcement passed; hosted demo roles are in `user_metadata`, not required `app_metadata`. |
+| 1 | Accounts and roles | Done | Local role enforcement passed; both hosted roles are in `app_metadata`, and the deployed writer session is working. |
 | 2 | Sections | Done | Create, edit, archive, restore, and writer visibility verified locally. |
 | 3 | Articles inside sections | Done | Article create/edit and section article listing verified locally. |
 | 4 | Article lifecycle | Done | Transitions, permissions, scheduling, publishing, revisions, and invalid moves verified locally. |
@@ -51,7 +51,8 @@ Once configured, note that the free Render service may sleep when idle.
 | 10 | Overdue publish alerts | Done | Detection, editor dismissal, and renewed alert on a new schedule verified locally. |
 
 The local acceptance run used an isolated PostgreSQL 17 database and signed test identities.
-Hosted workflow verification remains pending the environment and role-claim configuration above.
+Hosted editor workflow verification remains pending; other goal statuses reflect the local
+acceptance run unless stated otherwise.
 
 ## How much time did you actually spend?
 

@@ -34,9 +34,11 @@
 - [x] Add a Render Blueprint and document Vercel, Supabase, and environment setup.
 - [x] Require trusted `app_metadata.role` claims and actual Supabase UUIDs for seeded ownership/assignments.
 - [x] Apply migrations and seed data in an isolated local PostgreSQL 17 database; exercise all ten assessment areas against the local API.
-- [ ] Configure Vercel `NEXT_PUBLIC_API_URL` as `https://editorial-workflow-5aua.onrender.com/api/v1`.
-- [ ] Move demo roles from editable `user_metadata` to admin-managed `app_metadata` (not changed; remote update was declined).
-- [ ] Re-sign in and verify the hosted workflows after environment and role configuration.
+- [x] Configure Vercel `NEXT_PUBLIC_API_URL` as `https://editorial-workflow-5aua.onrender.com/api/v1`.
+- [x] Set both demo roles in admin-managed `app_metadata` and refresh the sign-in session.
+- [x] Correct seeded section-owner, writer-assignment, and article-author IDs to match the real Supabase users.
+- [x] Verify the deployed writer can view assigned sections, articles, and dashboard data; preserve existing timeline events.
+- [ ] Verify hosted editor workflows and complete final documentation/commit.
 - [ ] Complete submission details with honest goal status and live URLs; commit/push.
 
 Account setup and secret configuration require manual access. Never commit or share service keys,
