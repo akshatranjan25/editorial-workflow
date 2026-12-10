@@ -23,18 +23,20 @@
 - [x] Add overdue-alert creation, listing, and dismissal behavior.
 - [x] Verify and commit/push the completed phase.
 
-## Phase 4: Frontend pages and workflow UI — in progress
+## Phase 4: Frontend pages and workflow UI — completed
 - [x] Connect the authenticated API client and display server errors.
 - [x] Apply the shared Modern Newsroom theme, fonts, top bar, role display, and collapsible queue rail.
-- [x] Implement dashboard, queue, review/diff, published archive, article editor, sections, and alerts workflows.
+- [x] Implement dashboard, queue, review/diff, published archive, article editor, section editing/article views, and alerts workflows.
 - [x] Run frontend lint/build and verify responsive layout.
 - [x] Verify and commit/push the completed phase.
 
 ## Phase 5: Hosting and final documentation — in progress
 - [x] Add a Render Blueprint and document Vercel, Supabase, and environment setup.
 - [x] Require trusted `app_metadata.role` claims and actual Supabase UUIDs for seeded ownership/assignments.
-- [ ] Configure demo roles, user UUIDs, and deployment secrets in Supabase/Render/Vercel.
-- [ ] Apply remote migrations and seed data, then verify the hosted workflows.
+- [x] Apply migrations and seed data in an isolated local PostgreSQL 17 database; exercise all ten assessment areas against the local API.
+- [ ] Configure Vercel `NEXT_PUBLIC_API_URL` as `https://editorial-workflow-5aua.onrender.com/api/v1`.
+- [ ] Move demo roles from editable `user_metadata` to admin-managed `app_metadata` (not changed; remote update was declined).
+- [ ] Re-sign in and verify the hosted workflows after environment and role configuration.
 - [ ] Complete submission details with honest goal status and live URLs; commit/push.
 
 Account setup and secret configuration require manual access. Never commit or share service keys,

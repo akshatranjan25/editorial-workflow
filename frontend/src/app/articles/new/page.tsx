@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 export default function NewArticlePage() {
   const router = useRouter();
   const [sections, setSections] = useState<Section[]>([]);
-  const [isWriter, setIsWriter] = useState<boolean | null>(null);
+  const [role, setRole] = useState<string | null>(null);
   const [sectionId, setSectionId] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -23,14 +23,19 @@ export default function NewArticlePage() {
       .then(({ data, error: authError }) => {
         if (authError) {
           setError(authError.message);
-          setIsWriter(false);
+          setRole(null);
           return;
         }
-        setIsWriter(data.user?.app_metadata?.role === "writer");
+        setRole(
+          data.user?.app_metadata?.role === "editor" ||
+            data.user?.app_metadata?.role === "writer"
+            ? data.user.app_metadata.role
+            : null
+        );
       })
       .catch((cause: Error) => {
         setError(cause.message);
-        setIsWriter(false);
+        setRole(null);
       });
     apiFetch<Section[]>("/sections")
       .then(setSections)
@@ -57,14 +62,15 @@ export default function NewArticlePage() {
     }
   }
 
-  if (isWriter === false) {
+  if (role === null) {
     return (
       <div className="space-y-4">
         <Link href="/articles" className="text-sm text-accent hover:underline">
           Back to queue
         </Link>
         <p role="alert" className="newsroom-panel p-5 text-sm text-muted">
-          {error ?? "Article drafts can only be created by writers assigned to a section."}
+          {error ??
+            "An editorial role is required to create an article. Ask an admin to set app_metadata.role."}
         </p>
       </div>
     );

@@ -91,9 +91,9 @@ export function AuthNav() {
   }
 
   const role =
-    typeof user.app_metadata?.role === "string"
+    user.app_metadata?.role === "editor" || user.app_metadata?.role === "writer"
       ? user.app_metadata.role
-      : "unassigned";
+      : null;
 
   return (
     <div className="flex items-center gap-3">
@@ -105,9 +105,14 @@ export function AuthNav() {
           </span>
         )}
       </Link>
-      <span className="role-badge" data-role={role}>
-        {role}
+      <span className="role-badge" data-role={role ?? "unassigned"}>
+        {role ?? "role missing"}
       </span>
+      {!role && (
+        <span className="text-xs text-accent" role="alert">
+          Ask an admin to set app_metadata.role to editor or writer.
+        </span>
+      )}
       <span className="hidden font-mono text-xs text-muted sm:inline">{user.email}</span>
       <button
         type="button"

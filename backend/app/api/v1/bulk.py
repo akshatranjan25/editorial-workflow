@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import CurrentUser, get_current_user, require_editor
 from app.db.session import get_db
-from app.models.editorial import Article, Section
+from app.models.editorial import Article, ArticleStatus, Section
 from app.schemas.editorial import (
     BulkActionItemOut,
     BulkActionOut,
@@ -40,6 +40,19 @@ async def bulk_article_action(
                     article_id=article_id,
                     success=False,
                     reason="Article not found.",
+                )
+            )
+            continue
+
+        if payload.action == "unpublish" and article.status not in (
+            ArticleStatus.SCHEDULED.value,
+            ArticleStatus.PUBLISHED.value,
+        ):
+            results.append(
+                BulkActionItemOut(
+                    article_id=article_id,
+                    success=False,
+                    reason="Only scheduled or published articles can be unpublished.",
                 )
             )
             continue

@@ -167,7 +167,7 @@ export default function ArticlesPage() {
           >
             Download calendar CSV
           </button>
-          {role === "writer" && (
+          {(role === "writer" || role === "editor") && (
             <Link href="/articles/new" className="btn-primary">
               New article
             </Link>

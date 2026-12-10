@@ -65,6 +65,8 @@ async def assert_writer_assigned(
         raise HTTPException(
             status_code=400, detail="Cannot create articles in an archived section."
         )
+    if user.role == "editor":
+        return section
     if user.role != "writer":
         raise HTTPException(
             status_code=403,

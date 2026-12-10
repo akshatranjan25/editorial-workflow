@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import type { Section, SectionAssignment } from "@/lib/editorial-types";
 import { createClient } from "@/lib/supabase/client";
@@ -81,6 +82,23 @@ export default function SectionsPage() {
     }
   }
 
+  async function editSection(
+    sectionId: number,
+    updates: Pick<Section, "name" | "slug" | "description">
+  ) {
+    setError(null);
+    try {
+      await apiFetch<Section>(`/sections/${sectionId}`, {
+        method: "PATCH",
+        body: JSON.stringify(updates),
+      });
+      setRefreshKey((key) => key + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update section.");
+      throw cause;
+    }
+  }
+
   async function assignWriter(
     sectionId: number,
     writerId: string,
@@ -148,6 +166,7 @@ export default function SectionsPage() {
             assignments={assignments}
             isEditor={isEditor}
             onArchive={updateSection}
+            onEdit={editSection}
             onAssign={assignWriter}
             onRemove={removeWriter}
             onError={setError}
@@ -168,6 +187,10 @@ interface SectionCardProps {
   assignments: SectionAssignment[];
   isEditor: boolean;
   onArchive: (sectionId: number, action: "archive" | "restore") => Promise<void>;
+  onEdit: (
+    sectionId: number,
+    updates: Pick<Section, "name" | "slug" | "description">
+  ) => Promise<void>;
   onAssign: (sectionId: number, writerId: string, writerEmail: string) => Promise<void>;
   onRemove: (sectionId: number, writerId: string) => Promise<void>;
   onError: (message: string | null) => void;
@@ -178,12 +201,28 @@ function SectionCard({
   assignments,
   isEditor,
   onArchive,
+  onEdit,
   onAssign,
   onRemove,
   onError,
 }: SectionCardProps) {
   const [writerId, setWriterId] = useState("");
   const [writerEmail, setWriterEmail] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(section.name);
+  const [slug, setSlug] = useState(section.slug);
+  const [description, setDescription] = useState(section.description ?? "");
+
+  async function submitEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onError(null);
+    try {
+      await onEdit(section.id, { name, slug, description: description || null });
+      setEditing(false);
+    } catch {
+      // The parent surfaces the API error.
+    }
+  }
 
   async function submitAssignment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -201,7 +240,14 @@ function SectionCard({
     <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold">{section.name}</h2>
+          <h2 className="font-semibold">
+            <Link
+              href={`/sections/${section.id}`}
+              className="hover:text-accent hover:underline"
+            >
+              {section.name}
+            </Link>
+          </h2>
           <p className="text-xs text-slate-500">
             {section.slug}{section.description ? ` | ${section.description}` : ""}
           </p>
@@ -213,18 +259,55 @@ function SectionCard({
             </span>
           )}
           {isEditor && (
-            <button
-              type="button"
-              onClick={() =>
-                onArchive(section.id, section.is_archived ? "restore" : "archive")
-              }
-              className="action-button"
-            >
-              {section.is_archived ? "Restore" : "Archive"}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setEditing((current) => !current)}
+                className="action-button"
+              >
+                {editing ? "Cancel edit" : "Edit"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onArchive(section.id, section.is_archived ? "restore" : "archive")
+                }
+                className="action-button"
+              >
+                {section.is_archived ? "Restore" : "Archive"}
+              </button>
+            </>
           )}
         </div>
       </div>
+
+      {editing && isEditor && (
+        <form onSubmit={submitEdit} className="mt-4 grid gap-2 sm:grid-cols-2">
+          <input
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            aria-label={`Edit ${section.name} name`}
+            className="newsroom-input px-3 py-2 text-sm"
+          />
+          <input
+            required
+            value={slug}
+            onChange={(event) => setSlug(event.target.value)}
+            aria-label={`Edit ${section.name} slug`}
+            className="newsroom-input px-3 py-2 text-sm"
+          />
+          <input
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            aria-label={`Edit ${section.name} description`}
+            className="newsroom-input px-3 py-2 text-sm sm:col-span-2"
+          />
+          <button type="submit" className="btn-primary sm:col-span-2">
+            Save section
+          </button>
+        </form>
+      )}
 
       <div className="mt-4">
         <h3 className="text-sm font-medium">Assigned writers</h3>
