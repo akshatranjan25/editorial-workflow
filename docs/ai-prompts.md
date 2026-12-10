@@ -1,6 +1,7 @@
 # AI Prompts Log
 
-These are excerpts from the actual project conversation, kept short for readability. The full requirements are in the root README; no credentials or private keys belong in this log.
+These excerpts record representative project prompts and decisions; credentials and private keys
+are intentionally excluded. The handoff and verification results are in [SUBMISSION.md](../SUBMISSION.md).
 
 1. **Planning and implementation:** “Use this assignment description to understand the problem, follow all the directions and keep code as simple as possible but still standard ... Make as few changes as required and only phase wise ... make timely commits and push after work in phase done ... make documentation parallely.”
    - The initial plan allowed `user_metadata` as a role source. That did not grant a trusted role; the implementation was changed to accept only Supabase `app_metadata.role`.
@@ -18,4 +19,4 @@ These are excerpts from the actual project conversation, kept short for readabil
 9. **Hosted writer check:** “Updated vercel env and role in supabase signed in both local running project and deployed with writer role.”
    - The writer's visibility was checked, but this did not prove editor or full workflow behavior.
 10. **Current final check:** “Plan first and then do Complete testing for all ten tasks on deployed website ... verify whole repo for final submission ... Write proper tasklist here about what to do stepwise before submission ... check the docs for easy readability conciseness and coherent message.”
-   - Public endpoints can be checked without credentials. Source review found that scheduled articles had no publish transition and revisions bypassed their own review path; both paths were corrected locally and covered by regression tests. Hosted verification remains pending until the migration is applied, the updated deployment is live, and both roles can be exercised.
+   - Hosted testing exercised both roles and all ten goals. It exposed a race that created duplicate overdue alerts; the backend now uses a partial unique index and conflict-safe insertion. After a QA reschedule, authenticated editor and writer views showed one alert; dismissal updated the navigation count immediately, and a due scheduled article published successfully.

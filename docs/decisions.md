@@ -28,7 +28,7 @@
 ## 6. Scope overdue alerts to a schedule instance
 - **Chose:** Store the scheduled-time snapshot on each alert, and show/dismiss only the active snapshot.
 - **Rejected:** A permanent article-level dismissed flag, which would hide an alert after a later reschedule.
-- **Trade-off:** Snapshot deduplication is service-level rather than a database unique constraint.
+- **Trade-off:** A partial unique index prevents concurrent duplicate open alerts; the service also checks dismissed snapshots so the same schedule stays dismissed while a later schedule can create a fresh alert.
 
 ## 7. Keep deployment and seed setup explicit
 - **Chose:** Vercel, Render, and Supabase, with migrations and an idempotent seed run manually after identity configuration.
