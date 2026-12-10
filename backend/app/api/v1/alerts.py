@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import CurrentUser, get_current_user, require_editor
@@ -33,22 +34,27 @@ async def sync_overdue_alerts(
         )
     )
     existing = set(existing_result.all())
+    values = [
+        {
+            "article_id": article.id,
+            "scheduled_for_snapshot": article.scheduled_for,
+        }
+        for article in overdue_articles
+        if article.scheduled_for is not None
+        and (article.id, article.scheduled_for) not in existing
+    ]
+    if not values:
+        return
 
-    created = False
-    for article in overdue_articles:
-        key = (article.id, article.scheduled_for)
-        if key in existing or article.scheduled_for is None:
-            continue
-        db.add(
-            PublishAlert(
-                article_id=article.id,
-                scheduled_for_snapshot=article.scheduled_for,
-            )
-        )
-        created = True
-
-    if created:
-        await db.commit()
+    statement = insert(PublishAlert).values(values).on_conflict_do_nothing(
+        index_elements=[
+            PublishAlert.article_id,
+            PublishAlert.scheduled_for_snapshot,
+        ],
+        index_where=PublishAlert.dismissed_at.is_(None),
+    )
+    await db.execute(statement)
+    await db.commit()
 
 
 @router.get("", response_model=list[PublishAlertOut])

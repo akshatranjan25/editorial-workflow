@@ -5,11 +5,13 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -206,6 +208,15 @@ class ArticleTimelineEvent(Base):
 
 class PublishAlert(Base):
     __tablename__ = "publish_alerts"
+    __table_args__ = (
+        Index(
+            "uq_publish_alerts_open_article_schedule",
+            "article_id",
+            "scheduled_for_snapshot",
+            unique=True,
+            postgresql_where=text("dismissed_at IS NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     article_id: Mapped[int] = mapped_column(
