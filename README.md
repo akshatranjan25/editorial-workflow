@@ -34,6 +34,31 @@ alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
+### 3. Frontend Setup
+```bash
+cd frontend
+npm ci
+```
+
+Copy `.env.example` to `.env.local` and set the Supabase URL/key and API URL. For local
+development, use `http://localhost:8000/api/v1` for the API, then start the frontend:
+
+```bash
+npm run dev
+```
+
+### 4. Validation
+Run the backend tests and frontend checks from their respective directories:
+
+```bash
+cd backend
+python -m unittest discover -s tests -v
+
+cd ../frontend
+npm run lint
+npm run build
+```
+
 ## Deployment
 
 The root `render.yaml` defines the Render API service. Link the repository in Render,

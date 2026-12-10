@@ -8,11 +8,15 @@
 
 ## Request flow
 1. The frontend signs in with Supabase Auth and keeps the session in SSR-managed cookies.
-2. Protected pages require a verified Supabase session. API requests send its access token as a Bearer token.
-3. FastAPI verifies HS256 tokens with `SUPABASE_JWT_SECRET`, or ES256/RS256 tokens with the project's JWKS, then reads the admin-managed `app_metadata.role` claim. The frontend displays that same role; it never grants permissions locally.
-4. API services scope writer access to assigned sections and enforce role, authorship, and lifecycle rules before database changes.
+2. A writer submits a draft from the article editor. The frontend sends the Supabase access token as a Bearer token with the request.
+3. FastAPI verifies HS256 tokens with `SUPABASE_JWT_SECRET`, or ES256/RS256 tokens with the project's JWKS, then reads the admin-managed `app_metadata.role` claim.
+4. The article service checks the writer's section assignment, creates the article and its initial timeline event, and commits both through SQLAlchemy to PostgreSQL.
+5. The frontend displays the API response. It may show the role, but only the API authorizes the operation.
 
 Configure the frontend public Supabase URL/key and API URL separately from backend secrets. The backend requires a database URL, Supabase URL or JWT secret for token verification, and allowed CORS origins.
+
+## Deliberate scope
+The required workflows are in scope; optional ideas such as a public preview link, passage-level comments, visual revision diffs, and payment tracking were not built. Authentication and editorial records live in Supabase; the app does not maintain a separate user-account table.
 
 ## Deployment configuration
 - The Render Blueprint in `render.yaml` creates the Python API service. Set its secret environment values in Render; use the transaction pooler (port 6543) for `DATABASE_URL` and the direct/session URL (port 5432) for `DIRECT_URL`.

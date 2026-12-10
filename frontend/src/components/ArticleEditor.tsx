@@ -29,6 +29,7 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
   const [revisionTitle, setRevisionTitle] = useState("");
   const [revisionBody, setRevisionBody] = useState("");
   const [draftEdits, setDraftEdits] = useState<Record<number, { title: string; body: string }>>({});
+  const [revisionScheduleAt, setRevisionScheduleAt] = useState<Record<number, string>>({});
   const [refreshKey, setRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -158,6 +159,29 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
     );
   }
 
+  function transitionRevision(
+    revision: ArticleRevision,
+    targetStatus: string,
+    scheduled_for?: string,
+    transitionComment?: string
+  ) {
+    return perform(
+      () =>
+        apiFetch<ArticleRevision>(
+          `/articles/${articleId}/revisions/${revision.id}/transition`,
+          {
+            method: "POST",
+            body: JSON.stringify({
+              target_status: targetStatus,
+              scheduled_for,
+              comment: transitionComment,
+            }),
+          }
+        ),
+      `Revision updated to ${targetStatus.replaceAll("_", " ")}.`
+    );
+  }
+
   if (loading) return <p className="text-sm text-slate-500">Loading article...</p>;
   if (!article) {
     return (
@@ -271,11 +295,13 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
                   <span className="font-medium">
                     v{revision.revision_number}: {revision.title}
                   </span>
-                  <span className={`status-badge status-${revision.status === "published" ? "published" : "draft"}`}>
-                    {revision.status}
-                  </span>
+                  {revision.status === "superseded" ? (
+                    <span className="status-badge status-superseded">Superseded</span>
+                  ) : (
+                    <StatusBadge status={revision.status} />
+                  )}
                 </div>
-                {revision.status === "draft" && canEdit && (
+                {(revision.status === "draft" || revision.status === "needs_revision") && canEdit && (
                   <div className="space-y-2">
                     <input
                       value={(draftEdits[revision.id] ?? revision).title}
@@ -309,24 +335,98 @@ export function ArticleEditor({ articleId }: ArticleEditorProps) {
                     <button onClick={() => saveRevision(revision)} className="action-button">
                       Save revision
                     </button>
+                    <button
+                      onClick={() => transitionRevision(revision, "in_review")}
+                      className="btn-primary"
+                    >
+                      Submit revision for review
+                    </button>
                   </div>
                 )}
-                {revision.status === "draft" && isEditor && (
-                  <button
-                    onClick={() =>
-                      perform(
-                        () =>
-                          apiFetch(
-                            `/articles/${articleId}/revisions/${revision.id}/publish`,
-                            { method: "POST" }
-                          ),
-                        "Revision published."
-                      )
-                    }
-                    className="action-button"
-                  >
-                    Publish revision
-                  </button>
+                {revision.status === "in_review" &&
+                  isEditor &&
+                  article.author_id !== userId && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() =>
+                          transitionRevision(
+                            revision,
+                            "needs_revision",
+                            undefined,
+                            reviewNote || undefined
+                          )
+                        }
+                        className="btn-secondary"
+                      >
+                        Request revision changes
+                      </button>
+                      <button
+                        onClick={() => transitionRevision(revision, "approved")}
+                        className="btn-primary"
+                      >
+                        Approve revision
+                      </button>
+                    </div>
+                  )}
+                {revision.status === "approved" && isEditor && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="font-mono text-xs text-muted">
+                      Publish time
+                      <input
+                        type="datetime-local"
+                        value={revisionScheduleAt[revision.id] ?? ""}
+                        onChange={(event) =>
+                          setRevisionScheduleAt({
+                            ...revisionScheduleAt,
+                            [revision.id]: event.target.value,
+                          })
+                        }
+                        className="newsroom-input ml-2 px-2 py-1.5 font-ui"
+                      />
+                    </label>
+                    <button
+                      onClick={() => {
+                        const value = revisionScheduleAt[revision.id];
+                        if (value) {
+                          void transitionRevision(
+                            revision,
+                            "scheduled",
+                            new Date(value).toISOString()
+                          );
+                        }
+                      }}
+                      disabled={!revisionScheduleAt[revision.id]}
+                      className="btn-secondary"
+                    >
+                      Schedule revision
+                    </button>
+                    <button
+                      onClick={() => transitionRevision(revision, "published")}
+                      className="btn-primary"
+                    >
+                      Publish revision now
+                    </button>
+                  </div>
+                )}
+                {revision.status === "scheduled" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm text-muted">
+                      Scheduled for{" "}
+                      {revision.scheduled_for
+                        ? new Date(revision.scheduled_for).toLocaleString()
+                        : "a time not recorded"}
+                    </p>
+                    {isEditor &&
+                      revision.scheduled_for !== null &&
+                      new Date(revision.scheduled_for) <= new Date() && (
+                        <button
+                          onClick={() => transitionRevision(revision, "published")}
+                          className="btn-primary"
+                        >
+                          Publish revision
+                        </button>
+                      )}
+                  </div>
                 )}
               </li>
             ))}
@@ -597,9 +697,18 @@ function WorkflowActionBar({
           </>
         )}
         {(article.status === "scheduled" || article.status === "published") && isEditor && (
-          <button type="button" onClick={onUnpublish} className="btn-secondary">
-            Unpublish
-          </button>
+          <>
+            {article.status === "scheduled" &&
+              article.scheduled_for !== null &&
+              new Date(article.scheduled_for) <= new Date() && (
+                <button type="button" onClick={onPublish} className="btn-primary">
+                  Publish scheduled article
+                </button>
+              )}
+            <button type="button" onClick={onUnpublish} className="btn-secondary">
+              Unpublish
+            </button>
+          </>
         )}
       </div>
     </footer>

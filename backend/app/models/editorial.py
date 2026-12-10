@@ -27,6 +27,10 @@ class ArticleStatus(str, Enum):
 
 class RevisionStatus(str, Enum):
     DRAFT = "draft"
+    IN_REVIEW = "in_review"
+    NEEDS_REVISION = "needs_revision"
+    APPROVED = "approved"
+    SCHEDULED = "scheduled"
     PUBLISHED = "published"
     SUPERSEDED = "superseded"
 
@@ -34,6 +38,7 @@ class RevisionStatus(str, Enum):
 class TimelineEventType(str, Enum):
     CREATED = "created"
     STATUS_CHANGED = "status_changed"
+    REVISION_STATUS_CHANGED = "revision_status_changed"
     REVISION_OPENED = "revision_opened"
     REVISION_UPDATED = "revision_updated"
     REVISION_PUBLISHED = "revision_published"
@@ -162,6 +167,9 @@ class ArticleRevision(Base):
     )
     created_by: Mapped[str] = mapped_column(String(255), nullable=False)
     published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    scheduled_for: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(

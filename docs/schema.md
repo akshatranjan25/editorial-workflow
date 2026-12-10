@@ -1,25 +1,27 @@
 # Database Schema
 
-## Entity Relationships
-- **`sections` (1) -> (N) `articles`**: Every article belongs to a required `section_id` (`ON DELETE RESTRICT`).
-- **`sections` (M) <-> (N) Writers via `section_assignments`**: Controls which writers can create/submit articles in a given section (`UNIQUE(section_id, writer_email)`).
-- **`articles` (1) -> (N) `article_revisions`**: Tracks versioned content (`draft`, `published`, `superseded`) with `UNIQUE(article_id, revision_number)`. `articles.current_revision_id` points to the active published revision.
-- **`articles` (1) -> (N) `article_timeline_events`**: Append-only audit log recording `created`, `status_changed`, `revision_opened`, `revision_updated`, `revision_published`, and `comment_added`.
-- **`articles` (1) -> (N) `publish_alerts`**: Tracks missed/overdue scheduled publication windows and editor dismissals. `scheduled_for_snapshot` identifies the schedule instance so a later reschedule can create a new alert.
+## Relationships
+- `sections` 1-to-many `articles`; article `section_id` is required and uses `ON DELETE RESTRICT`.
+- `sections` many-to-many writers through `section_assignments`; each assignment belongs to one section. Writer identity is an external Supabase Auth ID/email, not a local user row.
+- `articles` 1-to-many `article_revisions`, `article_timeline_events`, and `publish_alerts`; deleting an article cascades to these rows. `articles.current_revision_id` optionally points back to one revision (`ON DELETE SET NULL`).
+- `alerts` is a legacy standalone table with no relationships; overdue publish behavior uses `publish_alerts`.
 
-## Table Columns
-- **`sections`**: `id`, `name`, `slug`, `description`, `owning_editor_id`, `is_archived`, `created_at`, `updated_at`.
-- **`section_assignments`**: `id`, `section_id`, `writer_id`, `writer_email`, `created_at`.
-- **`articles`**: `id`, `section_id`, `title`, `body`, `author_id`, `author_email`, `status`, `scheduled_for`, `published_at`, `current_revision_id`, `created_at`, `updated_at`.
-- **`article_revisions`**: `id`, `article_id`, `revision_number`, `title`, `body`, `status`, `created_by`, `published_at`, `created_at`.
-- **`article_timeline_events`**: `id`, `article_id`, `event_type`, `old_status`, `new_status`, `comment`, `actor_id`, `actor_email`, `actor_role`, `created_at`.
-- **`publish_alerts`**: `id`, `article_id`, `scheduled_for_snapshot`, `dismissed_at`, `dismissed_by`, `created_at`.
+## Tables
+All IDs below are PostgreSQL `INTEGER` primary keys. `TIMESTAMPTZ` means `TIMESTAMP WITH TIME ZONE`; timestamps use `now()` as a server default unless noted.
 
-## Database vs. Service-Layer Constraints
-- **Database-enforced**: Foreign keys, `NOT NULL` columns, unique slugs (`sections.slug`), unique `(section_id, writer_email)`, unique `(article_id, revision_number)`, and timezone-aware timestamps (`TIMESTAMPTZ`).
-- **Service-layer enforced**:
-  - Lifecycle state machine transitions (`draft -> in_review`, with an optional `in_review -> needs_revision -> in_review` cycle before approval, scheduling, or publication).
-  - Role-based permissions (`writer` restricted to assigned non-archived sections; `editor` owns approvals, scheduling, publishing, and alert dismissals).
-  - Append-only immutability on `article_timeline_events` (no `PUT`/`PATCH`/`DELETE` routes or ORM updates).
-  - Article detail and comment access is limited to editors, the article author, and writers assigned to the article's section.
-  - Alert synchronization creates one alert per overdue schedule snapshot; stale snapshots are hidden after a status or schedule change, and dismissal suppresses only that snapshot.
+| Table | Columns |
+|---|---|
+| `sections` | `id INTEGER`; `name VARCHAR(100) NOT NULL UNIQUE`; `slug VARCHAR(100) NOT NULL UNIQUE`; `description TEXT NULL`; `owning_editor_id VARCHAR(64) NOT NULL`; `is_archived BOOLEAN NOT NULL` (application default `false`); `created_at`, `updated_at TIMESTAMPTZ NOT NULL`. |
+| `section_assignments` | `id INTEGER`; `section_id INTEGER NOT NULL` FK to `sections` (`CASCADE`); `writer_id VARCHAR(64) NULL`; `writer_email VARCHAR(255) NOT NULL`; `created_at TIMESTAMPTZ NOT NULL`; unique `(section_id, writer_email)`. |
+| `articles` | `id INTEGER`; `section_id INTEGER NOT NULL` FK to `sections` (`RESTRICT`); `title VARCHAR(255) NOT NULL`; `body TEXT NOT NULL`; `author_id VARCHAR(64) NOT NULL`; `author_email VARCHAR(255) NOT NULL`; `status VARCHAR(50) NOT NULL` (application default `draft`); `scheduled_for`, `published_at TIMESTAMPTZ NULL`; `current_revision_id INTEGER NULL` FK to `article_revisions` (`SET NULL`); `created_at`, `updated_at TIMESTAMPTZ NOT NULL`. |
+| `article_revisions` | `id INTEGER`; `article_id INTEGER NOT NULL` FK to `articles` (`CASCADE`); `revision_number INTEGER NOT NULL`; `title VARCHAR(255) NOT NULL`; `body TEXT NOT NULL`; `status VARCHAR(32) NOT NULL` (application default `draft`); `created_by VARCHAR(255) NOT NULL`; `published_at`, `scheduled_for TIMESTAMPTZ NULL`; `created_at TIMESTAMPTZ NOT NULL`; unique `(article_id, revision_number)`. Revision statuses are `draft`, `in_review`, `needs_revision`, `approved`, `scheduled`, `published`, and `superseded`. |
+| `article_timeline_events` | `id INTEGER`; `article_id INTEGER NOT NULL` FK to `articles` (`CASCADE`); `event_type VARCHAR(48) NOT NULL`; `old_status`, `new_status VARCHAR(32) NULL`; `comment TEXT NULL`; `actor_id VARCHAR(64) NOT NULL`; `actor_email VARCHAR(255) NOT NULL`; `actor_role VARCHAR(32) NOT NULL`; `created_at TIMESTAMPTZ NOT NULL`. |
+| `publish_alerts` | `id INTEGER`; `article_id INTEGER NOT NULL` FK to `articles` (`CASCADE`); `scheduled_for_snapshot TIMESTAMPTZ NOT NULL`; `dismissed_at TIMESTAMPTZ NULL`; `dismissed_by VARCHAR(255) NULL`; `created_at TIMESTAMPTZ NOT NULL`. |
+| `alerts` | `id INTEGER`; `message VARCHAR(500) NOT NULL`; `severity VARCHAR(32) NOT NULL` (application default `info`); `is_resolved BOOLEAN NOT NULL` (application default `false`); `created_at TIMESTAMPTZ NOT NULL`. |
+
+## Constraints and trade-offs
+- The database enforces primary/foreign keys, required columns, unique section names/slugs, unique section-writer email pairs, unique article revision numbers, and timezone-aware timestamps. Several status/boolean defaults are applied by SQLAlchemy, not declared as database server defaults.
+- Services enforce role, assignment, authorship, visibility, and lifecycle rules. Article filtering, sorting, and pagination run in SQL. Timeline immutability is enforced by the API surface (no edit/delete routes); it is not protected by a database trigger, and direct article deletion would cascade to history.
+- User IDs and email snapshots are denormalized from Supabase Auth so editorial records do not depend on a local user table. Assignment uniqueness uses `writer_email`, while access checks use `writer_id`.
+- `publish_alerts.scheduled_for_snapshot` identifies a schedule instance in service logic, but there is no database uniqueness constraint for `(article_id, scheduled_for_snapshot)`.
+- At 100x the data, title/body `%term%` search and status/date ordering need measured query plans and likely PostgreSQL trigram/full-text indexes. Dashboard aggregation and per-article alert synchronization also need query/index review.

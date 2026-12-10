@@ -1,45 +1,29 @@
 # Implementation Plan
 
-## Phase 0: Baseline docs, auth, and repository hygiene
-- [x] Add architecture, schema, decisions, prompts, plan, and submission docs.
-- [x] Protect app routes with Supabase session middleware and connect role-aware navigation.
-- [x] Record the demo account roles and repository setup.
+## Build order
+1. **Foundation and identity:** document the architecture, connect Supabase sessions, and enforce trusted roles.
+2. **Data and backend:** add the schema/migrations/seed, then implement sections, assignments, workflow transitions, revisions, comments, and history.
+3. **Editorial operations:** add SQL-backed search/filter/sort/pagination, bulk actions, calendar export, dashboard data, and overdue alerts.
+4. **User interface:** connect the API and build the role-aware dashboard, queue, review, archive, section, article, and alert views.
+5. **Deployment and handoff:** configure Vercel/Render/Supabase, validate local behavior, and document the release.
 
-## Phase 1: Data model, migrations, and seed data
-- [x] Add sections, assignments, articles, revisions, timeline events, and publish alerts.
-- [x] Generate/apply migrations and create repeatable seed data.
-- [x] Document relationships and database/service-layer constraints.
+This order puts authorization and persistence ahead of UI work so the frontend consumes stable server rules. Optional stretch ideas were cut in favor of the ten required goals.
 
-## Phase 2: Backend auth, sections, and editorial lifecycle — completed
-- [x] Add Supabase JWT verification and current-user role dependencies.
-- [x] Add section and writer-assignment endpoints.
-- [x] Complete article visibility, lifecycle transitions, revisions, comments, and timeline behavior.
-- [x] Verify the API with focused unit tests and the hosted smoke test; the smoke-test records were cleaned up.
-- [x] Commit/push the completed phase.
+## Estimate and actual
+The assignment suggested roughly 12 hours total. Actual time was not tracked reliably; fill in the real total from personal records before submitting rather than estimating after the fact. The current implementation plan has no defensible per-phase actuals.
 
-## Phase 3: Server filtering, bulk actions, CSV export, and alerts — completed
-- [x] Add scoped article search, filtering, sorting, and pagination.
-- [x] Add per-article bulk schedule/unpublish results and calendar CSV export.
-- [x] Add overdue-alert creation, listing, and dismissal behavior.
-- [x] Verify and commit/push the completed phase.
+## Verification state
+- Previous project notes record an isolated local PostgreSQL acceptance run covering the ten goals.
+- In this final check, backend unit tests passed (7 tests), frontend lint passed, and the production build passed. Next.js emitted a non-blocking `partialPrefetching` configuration warning.
+- The deployed Vercel sign-in page and Render health/OpenAPI endpoints respond. Anonymous API requests return 401 as expected.
+- In the shared authenticated sessions, the writer sees assigned sections, five articles, and an overdue alert; the editor sees section-management and bulk-action controls, six articles, and dashboard data. A server-side title search returned one result.
+- Read-only inspection found current deployed lifecycle gaps: scheduled articles have no Publish action, and a draft revision can be published without review. The working tree fixes these cases but still needs deployment. The additive revision migration is applied and recorded at Alembic head. The CSV endpoint returns an attachment response, but the browser download was not confirmed.
+- Authenticated mutation tests (including role-denial requests) and the complete hosted ten-goal run remain outstanding; no live editorial records were changed during this session.
 
-## Phase 4: Frontend pages and workflow UI — completed
-- [x] Connect the authenticated API client and display server errors.
-- [x] Apply the shared Modern Newsroom theme, fonts, top bar, role display, and collapsible queue rail.
-- [x] Implement dashboard, queue, review/diff, published archive, article editor, section editing/article views, and alerts workflows.
-- [x] Run frontend lint/build and verify responsive layout.
-- [x] Verify and commit/push the completed phase.
-
-## Phase 5: Hosting and final documentation — in progress
-- [x] Add a Render Blueprint and document Vercel, Supabase, and environment setup.
-- [x] Require trusted `app_metadata.role` claims and actual Supabase UUIDs for seeded ownership/assignments.
-- [x] Apply migrations and seed data in an isolated local PostgreSQL 17 database; exercise all ten assessment areas against the local API.
-- [x] Configure Vercel `NEXT_PUBLIC_API_URL` as `https://editorial-workflow-5aua.onrender.com/api/v1`.
-- [x] Set both demo roles in admin-managed `app_metadata` and refresh the sign-in session.
-- [x] Correct seeded section-owner, writer-assignment, and article-author IDs to match the real Supabase users.
-- [x] Verify the deployed writer can view assigned sections, articles, and dashboard data; preserve existing timeline events.
-- [ ] Verify hosted editor workflows and complete final documentation/commit.
-- [ ] Complete submission details with honest goal status and live URLs; commit/push.
-
-Account setup and secret configuration require manual access. Never commit or share service keys,
-database passwords, or demo passwords; record blockers and exact required actions instead.
+## Remaining work
+1. Commit and push the updated code so Render and Vercel deploy it; the new Alembic migration is already applied to Supabase. Migrations are not run at service startup.
+2. Obtain temporary editor and writer test access through a private channel; never add passwords or service keys to this repository.
+3. Run the hosted checklist in `SUBMISSION.md` with clearly labeled test data; keep existing demo articles and timeline history intact.
+4. Record per-goal results and fix/retest failures.
+5. Complete actual time spent and personal reflection from the author's records.
+6. Review the final diff and push the submission changes.

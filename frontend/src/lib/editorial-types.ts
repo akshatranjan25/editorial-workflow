@@ -34,10 +34,11 @@ export interface ArticleRevision {
   revision_number: number;
   title: string;
   body: string;
-  status: "draft" | "published" | "superseded";
+  status: ArticleStatus | "superseded";
   created_by: string;
   created_at: string;
   published_at: string | null;
+  scheduled_for: string | null;
 }
 
 export interface TimelineEvent {

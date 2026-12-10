@@ -139,7 +139,7 @@ export default function ArticlesPage() {
       anchor.href = url;
       anchor.download = "calendar.csv";
       anchor.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The CSV download failed.");
     }

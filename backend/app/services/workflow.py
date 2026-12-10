@@ -253,14 +253,26 @@ async def transition_article_status(
 
     # 5. approved -> published (editor only, stamps published_at + initial v1 revision)
     elif target_status == ArticleStatus.PUBLISHED.value:
-        if current != ArticleStatus.APPROVED.value:
+        if current not in (
+            ArticleStatus.APPROVED.value,
+            ArticleStatus.SCHEDULED.value,
+        ):
             raise HTTPException(
                 status_code=400,
-                detail=f"Cannot publish from '{current}'. Article must be 'approved' first.",
+                detail=f"Cannot publish from '{current}'. Article must be 'approved' or 'scheduled'.",
             )
         if user.role != "editor":
             raise HTTPException(
                 status_code=403, detail="Only editors can publish articles."
+            )
+        if (
+            current == ArticleStatus.SCHEDULED.value
+            and article.scheduled_for is not None
+            and article.scheduled_for > now
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="A scheduled article cannot be published before its scheduled time.",
             )
         article.status = ArticleStatus.PUBLISHED.value
         article.published_at = now
@@ -344,58 +356,167 @@ async def create_draft_revision(
     return rev
 
 
-async def publish_revision(
+async def transition_revision(
     session: AsyncSession,
     article: Article,
     revision: ArticleRevision,
     user: CurrentUser,
+    *,
+    target_status: str,
+    scheduled_for: datetime | None = None,
+    comment: str | None = None,
 ) -> ArticleRevision:
-    if user.role != "editor":
-        raise HTTPException(status_code=403, detail="Only editors can publish revisions.")
-
-    if article.status != ArticleStatus.PUBLISHED.value:
-        raise HTTPException(
-            status_code=400,
-            detail="Draft revisions can only be published while the article is published.",
-        )
-
     if revision.article_id != article.id:
         raise HTTPException(status_code=404, detail="Revision not found for article.")
 
-    if revision.status != RevisionStatus.DRAFT.value:
+    current = revision.status
+    now = datetime.now(timezone.utc)
+    if target_status == RevisionStatus.IN_REVIEW.value:
+        if current not in (
+            RevisionStatus.DRAFT.value,
+            RevisionStatus.NEEDS_REVISION.value,
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot submit revision from '{current}'. It must be a draft or need changes.",
+            )
+        assert_author_or_editor(article, user)
+        revision.status = RevisionStatus.IN_REVIEW.value
+    elif target_status == RevisionStatus.NEEDS_REVISION.value:
+        if current != RevisionStatus.IN_REVIEW.value:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot request revision changes from '{current}'.",
+            )
+        if user.role != "editor":
+            raise HTTPException(
+                status_code=403, detail="Only editors can request revision changes."
+            )
+        revision.status = RevisionStatus.NEEDS_REVISION.value
+    elif target_status == RevisionStatus.APPROVED.value:
+        if current != RevisionStatus.IN_REVIEW.value:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot approve revision from '{current}'. It must be in review.",
+            )
+        if user.role != "editor":
+            raise HTTPException(
+                status_code=403, detail="Only editors can approve revisions."
+            )
+        if article.author_id == user.id:
+            raise HTTPException(
+                status_code=403,
+                detail="Self-approval is not allowed. Another editor must approve this revision.",
+            )
+        revision.status = RevisionStatus.APPROVED.value
+    elif target_status == RevisionStatus.SCHEDULED.value:
+        if current != RevisionStatus.APPROVED.value:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot schedule revision from '{current}'. It must be approved first.",
+            )
+        if user.role != "editor":
+            raise HTTPException(
+                status_code=403, detail="Only editors can schedule revisions."
+            )
+        if scheduled_for is None:
+            raise HTTPException(
+                status_code=400,
+                detail="scheduled_for timestamp is required when scheduling a revision.",
+            )
+        revision_time = (
+            scheduled_for.replace(tzinfo=timezone.utc)
+            if scheduled_for.tzinfo is None
+            else scheduled_for.astimezone(timezone.utc)
+        )
+        if revision_time <= now:
+            raise HTTPException(
+                status_code=400,
+                detail="scheduled_for must be strictly in the future.",
+            )
+        revision.status = RevisionStatus.SCHEDULED.value
+        revision.scheduled_for = revision_time
+    elif target_status == RevisionStatus.PUBLISHED.value:
+        if current not in (
+            RevisionStatus.APPROVED.value,
+            RevisionStatus.SCHEDULED.value,
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot publish revision from '{current}'. It must be approved or scheduled.",
+            )
+        if user.role != "editor":
+            raise HTTPException(
+                status_code=403, detail="Only editors can publish revisions."
+            )
+        if article.status != ArticleStatus.PUBLISHED.value:
+            raise HTTPException(
+                status_code=400,
+                detail="A revision can only replace content while its article is published.",
+            )
+        if (
+            current == RevisionStatus.SCHEDULED.value
+            and revision.scheduled_for is not None
+            and revision.scheduled_for > now
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="A scheduled revision cannot be published before its scheduled time.",
+            )
+
+        prior_res = await session.execute(
+            select(ArticleRevision).where(
+                ArticleRevision.article_id == article.id,
+                ArticleRevision.status == RevisionStatus.PUBLISHED.value,
+            )
+        )
+        for prior in prior_res.scalars().all():
+            previous_status = prior.status
+            prior.status = RevisionStatus.SUPERSEDED.value
+            log_event(
+                session,
+                article_id=article.id,
+                event_type=TimelineEventType.REVISION_STATUS_CHANGED,
+                user=user,
+                old_status=previous_status,
+                new_status=prior.status,
+                comment=(
+                    f"Revision #{prior.revision_number} was superseded by "
+                    f"revision #{revision.revision_number}."
+                ),
+            )
+
+        revision.status = RevisionStatus.PUBLISHED.value
+        revision.published_at = now
+        article.title = revision.title
+        article.body = revision.body
+        article.current_revision_id = revision.id
+        article.published_at = now
+        article.scheduled_for = None
+    else:
         raise HTTPException(
             status_code=400,
-            detail=f"Only 'draft' revisions can be published (current: '{revision.status}').",
+            detail=f"Invalid revision transition from '{current}' to '{target_status}'.",
         )
-
-    now = datetime.now(timezone.utc)
-
-    # Supersede prior published revisions
-    prior_res = await session.execute(
-        select(ArticleRevision).where(
-            ArticleRevision.article_id == article.id,
-            ArticleRevision.status == RevisionStatus.PUBLISHED.value,
-        )
-    )
-    for prior in prior_res.scalars().all():
-        prior.status = RevisionStatus.SUPERSEDED.value
-
-    revision.status = RevisionStatus.PUBLISHED.value
-    revision.published_at = now
-
-    # Promote content onto live article and stamp published_at
-    article.title = revision.title
-    article.body = revision.body
-    article.current_revision_id = revision.id
-    article.published_at = now
 
     log_event(
         session,
         article_id=article.id,
-        event_type=TimelineEventType.REVISION_PUBLISHED,
+        event_type=TimelineEventType.REVISION_STATUS_CHANGED,
         user=user,
-        old_status=article.status,
-        new_status=article.status,
-        comment=f"Published revision #{revision.revision_number}.",
+        old_status=current,
+        new_status=revision.status,
+        comment=comment
+        or f"Revision #{revision.revision_number} transitioned from {current} to {revision.status}.",
     )
+    if revision.status == RevisionStatus.PUBLISHED.value:
+        log_event(
+            session,
+            article_id=article.id,
+            event_type=TimelineEventType.REVISION_PUBLISHED,
+            user=user,
+            old_status=current,
+            new_status=revision.status,
+            comment=f"Published revision #{revision.revision_number}.",
+        )
     return revision

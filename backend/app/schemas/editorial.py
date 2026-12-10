@@ -79,6 +79,14 @@ class RevisionUpdate(BaseModel):
     body: str | None = None
 
 
+class RevisionTransitionRequest(BaseModel):
+    target_status: Literal[
+        "in_review", "needs_revision", "approved", "scheduled", "published"
+    ]
+    scheduled_for: datetime | None = None
+    comment: str | None = None
+
+
 class RevisionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -91,6 +99,7 @@ class RevisionOut(BaseModel):
     created_by: str
     created_at: datetime
     published_at: datetime | None
+    scheduled_for: datetime | None
 
 
 class TimelineEventOut(BaseModel):

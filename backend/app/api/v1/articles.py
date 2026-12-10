@@ -20,6 +20,7 @@ from app.schemas.editorial import (
     CommentCreate,
     RevisionCreate,
     RevisionOut,
+    RevisionTransitionRequest,
     RevisionUpdate,
     TimelineEventOut,
     TransitionRequest,
@@ -32,8 +33,8 @@ from app.services.workflow import (
     assert_writer_assigned,
     create_draft_revision,
     log_event,
-    publish_revision,
     transition_article_status,
+    transition_revision,
 )
 
 router = APIRouter(prefix="/articles", tags=["articles"])
@@ -271,9 +272,10 @@ async def edit_draft_revision(
     rev = await db.get(ArticleRevision, revision_id)
     if not rev or rev.article_id != article.id:
         raise HTTPException(status_code=404, detail="Revision not found.")
-    if rev.status != "draft":
+    if rev.status not in ("draft", "needs_revision"):
         raise HTTPException(
-            status_code=400, detail="Only draft revisions can be edited."
+            status_code=400,
+            detail="Only draft revisions or revisions needing changes can be edited.",
         )
 
     if payload.title is not None:
@@ -288,11 +290,41 @@ async def edit_draft_revision(
         user=user,
         old_status=article.status,
         new_status=article.status,
-        comment=f"Updated draft revision #{rev.revision_number}.",
+        comment=f"Updated revision #{rev.revision_number}.",
     )
     await db.commit()
     await db.refresh(rev)
     return rev
+
+
+@router.post(
+    "/{article_id}/revisions/{revision_id}/transition",
+    response_model=RevisionOut,
+)
+async def transition_article_revision(
+    article_id: int,
+    revision_id: int,
+    payload: RevisionTransitionRequest,
+    user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    article = await _get_article_or_404(db, article_id)
+    revision = await db.get(ArticleRevision, revision_id)
+    if not revision or revision.article_id != article.id:
+        raise HTTPException(status_code=404, detail="Revision not found.")
+
+    await transition_revision(
+        db,
+        article,
+        revision,
+        user,
+        target_status=payload.target_status,
+        scheduled_for=payload.scheduled_for,
+        comment=payload.comment,
+    )
+    await db.commit()
+    await db.refresh(revision)
+    return revision
 
 
 @router.post(
@@ -310,7 +342,13 @@ async def promote_revision(
     if not rev or rev.article_id != article.id:
         raise HTTPException(status_code=404, detail="Revision not found.")
 
-    await publish_revision(db, article, rev, user)
+    await transition_revision(
+        db,
+        article,
+        rev,
+        user,
+        target_status="published",
+    )
     await db.commit()
     await db.refresh(rev)
     return rev

@@ -1,14 +1,36 @@
 # Architectural Decisions
 
-- **Next.js 16 + Cache Components**: Upgraded from Next.js 14 to resolve `next.config.ts` support and security advisories.
-- **Role Storage**: Read `role` (`editor` | `writer`) from Supabase `app_metadata`, not user-editable `user_metadata`, so only trusted administrators can assign privileges. Both Next.js and FastAPI use the same signed claim.
-- **Token Verification**: The API verifies HS256 access tokens with the project's JWT secret and ES256/RS256 tokens with its JWKS. Unknown or missing role claims are rejected rather than silently granted the writer role.
-- **PostgreSQL + Async SQLAlchemy + Alembic**: Used PostgreSQL 16 (via Docker Compose) with async SQLAlchemy 2.0 (`asyncpg`) and Alembic migrations as the single source of truth for editorial state, replacing static mock data.
-- **Supabase Auth External Identity Reference**: Kept authentication in Supabase Auth and stored Supabase user UUIDs (`owning_editor_id`, `writer_id`, `author_id`, `actor_id`) as unlinked string columns alongside email snapshots (`writer_email`, `author_email`, `actor_email`) rather than maintaining a local `users` foreign-key table.
-- **Editorial Lifecycle & Revision Snapshot Model**: Modeled the six-state article workflow (`DRAFT`, `IN_REVIEW`, `NEEDS_REVISION`, `APPROVED`, `SCHEDULED`, `PUBLISHED`) on `articles`, paired with immutable `article_revisions` (`DRAFT`, `PUBLISHED`, `SUPERSEDED`) and an append-only `article_timeline_events` audit log.
-- **Idempotent Seed Script**: Built `backend/seed.py` using existence checks (`slug`, `title`, and parent IDs) so it can be run repeatedly without duplicating sections, assignments, articles, revisions, or overdue publish alerts.
-- **Timeline Semantics**: Timeline events are append-only and use explicit event types for status changes, comments, and revision opening, updates, and publication; content edits that reset approved/scheduled articles to review are recorded as status changes.
-- **Query and Alert Behavior**: Article filtering and pagination run in SQL with the same writer visibility scope as detail access. Overdue alerts are synchronized from scheduled articles and keyed to the scheduled-time snapshot so dismissal does not suppress a later schedule.
-- **Review Cycle**: Editors can return an in-review article to `needs_revision`; its author edits and re-submits it to `in_review`. The diff view compares the current submission with its latest published revision when one exists.
-- **Modern Newsroom UI**: Shared CSS variables define the paper/ink palette, Newsreader and IBM Plex typography, status treatments, and common surfaces. The authenticated role remains sourced from Supabase; the UI displays it rather than switching privileges locally.
-- **Demo Seed Identity**: Seed ownership and assignments use the actual Supabase Auth UUIDs configured as `DEMO_EDITOR_USER_ID` and `DEMO_WRITER_USER_ID`; the seed refuses placeholder or malformed IDs and updates existing seed rows to match.
+## 1. Trust Supabase-managed roles
+- **Chose:** `app_metadata.role`, verified from the signed token by FastAPI.
+- **Rejected:** `user_metadata.role` or a frontend-only role switch; users can edit their own metadata or UI state.
+- **Changed:** The initial planning prompt mentioned `user_metadata`; deployment checks showed that role data there did not authorize requests. The implementation and setup docs now require trusted `app_metadata`.
+
+## 2. Keep auth external to editorial data
+- **Chose:** Supabase Auth for accounts and UUID references plus email snapshots in editorial rows.
+- **Rejected:** A second local account/password table; it would duplicate identity and role-management responsibilities.
+- **Trade-off:** Identity references are not relational foreign keys, so account deletion/renaming needs an explicit data policy.
+
+## 3. Enforce workflow rules in the API
+- **Chose:** FastAPI service-layer transitions and permission checks before writes; SQL handles visibility scopes and list filtering.
+- **Rejected:** UI-only role gating and client-side filtering, which can be bypassed and require loading records the user should not see.
+- **Trade-off:** Every state-changing route must call the shared workflow rules; keep route tests focused on rejected as well as accepted moves.
+
+## 4. Preserve published content as revisions
+- **Chose:** A separate revision table and a pointer to the current published revision, with timeline events for workflow changes.
+- **Rejected:** Overwriting published article content in place; it would lose the version needed for corrections and audit.
+- **Trade-off:** Revision promotion and article status must stay consistent in one transaction.
+
+## 5. Use PostgreSQL and migrations
+- **Chose:** PostgreSQL with async SQLAlchemy and Alembic as the persistent data layer.
+- **Rejected:** Static mock data or an in-memory store; they cannot support durable, shared review and publication workflows.
+- **Trade-off:** Hosted verification depends on managed DB configuration and credentials; schema changes require migrations.
+
+## 6. Scope overdue alerts to a schedule instance
+- **Chose:** Store the scheduled-time snapshot on each alert, and show/dismiss only the active snapshot.
+- **Rejected:** A permanent article-level dismissed flag, which would hide an alert after a later reschedule.
+- **Trade-off:** Snapshot deduplication is service-level rather than a database unique constraint.
+
+## 7. Keep deployment and seed setup explicit
+- **Chose:** Vercel, Render, and Supabase, with migrations and an idempotent seed run manually after identity configuration.
+- **Rejected:** Automatically running migrations or seeding at web-service startup; startup should not mutate editorial data unexpectedly.
+- **Trade-off:** Release setup needs a short operator checklist.
