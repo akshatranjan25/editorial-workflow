@@ -659,12 +659,16 @@ function WorkflowActionBar({
             </button>
           </>
         )}
-        {(article.status === "in_review" || article.status === "needs_revision") &&
-          canEdit && (
-          <button type="button" onClick={onSave} className="btn-secondary">
-            Save Changes
-          </button>
-        )}
+        {canEdit &&
+          article.status !== "published" &&
+          !(
+            !isEditor &&
+            (article.status === "draft" || article.status === "needs_revision")
+          ) && (
+            <button type="button" onClick={onSave} className="btn-secondary">
+              Save Changes
+            </button>
+          )}
         {article.status === "in_review" && isEditor && article.author_id !== userId && (
           <>
             <button type="button" onClick={onRequestChanges} className="btn-secondary">
